@@ -63,6 +63,8 @@ HistoryCollection::HistoryCollection(KActionCollection *ac, QObject *parent)
         , m_f(new HistoryAction(QIcon::fromTheme(QGuiApplication::layoutDirection() == Qt::LeftToRight ? QStringLiteral("go-next") : QStringLiteral("go-next-symbolic-rtl")), i18nc("Go to forward in the history of paths viewed", "Forward"), ac))
         , m_receiver(nullptr)
 {
+    m_b->setShortcut(QKeySequence::Back);
+    m_f->setShortcut(QKeySequence::Forward);
     ac->addAction(QStringLiteral( "go_back" ), m_b);
     ac->addAction(QStringLiteral( "go_forward" ), m_f);
     connect(m_b, &QAction::triggered, this, &HistoryCollection::pop);
