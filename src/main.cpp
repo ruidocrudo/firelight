@@ -1,12 +1,13 @@
 /***********************************************************************
 * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
 * SPDX-FileCopyrightText: 2008-2014 Martin Sandsmark <martin.sandsmark@kde.org>
+* SPDX-FileCopyrightText: 2022 Harald Sitter <sitter@kde.org>
 *
 * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 ***********************************************************************/
 
 #include "define.h"
-#include "mainWindow.h"
+#include "mainContext.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -15,9 +16,6 @@
 
 #include <KAboutData>
 #include <KLocalizedString>
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-#include <Kdelibs4ConfigMigrator>
-#endif
 #include <KSharedConfig>
 #include <KConfigGroup>
 
@@ -33,12 +31,6 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 
     KLocalizedString::setApplicationDomain("filelight");
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    Kdelibs4ConfigMigrator migrate(QStringLiteral("filelight"));
-    migrate.setConfigFiles(QStringList() << QStringLiteral("filelightrc"));
-    migrate.setUiFiles(QStringList() << QStringLiteral("filelightui.rc"));
-    migrate.migrate();
-#endif
     auto config = KSharedConfig::openConfig();
     auto stateConfig = KSharedConfig::openStateConfig();
     if (config->hasGroup("general")) {
@@ -46,8 +38,6 @@ int main(int argc, char *argv[])
         config->group("general").copyTo(&grp);
         config->deleteGroup("general");
     }
-
-    using Filelight::MainWindow;
 
     KAboutData about(
         QStringLiteral(APP_NAME),
@@ -78,17 +68,11 @@ int main(int argc, char *argv[])
     options.process(app);
     about.processCommandLine(&options);
 
-    if (!app.isSessionRestored()) {
-        MainWindow *mw = new MainWindow();
-
-        QStringList args = options.positionalArguments();
-        if (args.count() > 0) {
-            mw->scan(QUrl::fromUserInput(args.at(0), QDir::currentPath(), QUrl::AssumeLocalFile));
-        }
-
-        mw->show();
+    Filelight::MainContext mainContext;
+    const QStringList args = options.positionalArguments();
+    if (args.count() > 0) {
+        mainContext.scan(QUrl::fromUserInput(args.at(0), QDir::currentPath(), QUrl::AssumeLocalFile));
     }
-    else kRestoreMainWindows<MainWindow>();
 
     return app.exec();
 }
