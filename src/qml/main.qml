@@ -16,60 +16,6 @@ Kirigami.ApplicationWindow {
     property var mapItem: null
     property var mapPage: null
 
-    menuBar: QQC2.MenuBar {
-        Kirigami.Theme.inherit: false
-        Kirigami.Theme.colorSet: Kirigami.Theme.Header
-
-        QQC2.Menu {
-            title: i18nc("@item:inmenu", "Scan")
-            Kirigami.Action {
-                iconName: "document-open-folder"
-                text: i18nc("@action", "Scan Folder")
-                onTriggered: appWindow.slotScanFolder()
-            }
-
-            QQC2.MenuSeparator { }
-            Kirigami.Action {
-                iconName: "user-home"
-                text: i18nc("@action", "Scan Home Folder")
-                onTriggered: appWindow.slotScanHomeFolder()
-            }
-            Kirigami.Action {
-                iconName: "folder-root"
-                text: i18nc("@action", "Scan Root Folder")
-                onTriggered: appWindow.slotScanRootFolder()
-            }
-            QQC2.MenuSeparator { }
-            Kirigami.Action {
-                iconName: "application-exit"
-                text: i18nc("@action", "Quit")
-                onTriggered: Qt.quit()
-            }
-        }
-        QQC2.Menu {
-            title: i18nc("@item:inmenu", "Settings")
-            Kirigami.Action {
-                iconName: "configure"
-                text: i18nc("@action", "Configure Filelight…")
-                onTriggered: MainContext.configFilelight()
-                shortcut: "Ctrl+Shift+,"
-            }
-        }
-        QQC2.Menu {
-            title: i18nc("@item:inmenu", "Help")
-            Kirigami.Action {
-                iconName: "help-browser"
-                text: i18nc("@action", "Filelight Handbook")
-                onTriggered: { Qt.openUrlExternally("help:/filelight") }
-            }
-            Kirigami.Action {
-                iconName: "filelight"
-                text: i18nc("@action", "About Filelight")
-                onTriggered: { pageStack.layers.push("qrc:/ui/AboutPage.qml") }
-            }
-        }
-    }
-
     footer: QQC2.Control { // gives us padding and whatnot
         background: Rectangle {
             Kirigami.Theme.inherit: false

@@ -14,6 +14,28 @@ Kirigami.Page {
 
     title: i18nc("@title", "Overview")
 
+    contextualActions: [
+        Kirigami.Action {
+            id: configureAction
+            iconName: "configure"
+            text: i18nc("@action configure app", "Configure")
+            onTriggered: MainContext.configFilelight()
+            shortcut: "Ctrl+Shift+,"
+        },
+        Kirigami.Action {
+            id: helpAction
+            iconName: "help-browser"
+            text: i18nc("@action", "Open Handbook")
+            onTriggered: { Qt.openUrlExternally("help:/filelight") }
+        },
+        Kirigami.Action {
+            id: aboutAction
+            iconName: "filelight"
+            text: i18nc("@action opens about app page", "About")
+            onTriggered: { pageStack.layers.push("qrc:/ui/AboutPage.qml") }
+        }
+    ]
+
     ColumnLayout {
         spacing: Kirigami.Units.gridUnit
         width: parent.width - (Kirigami.Units.largeSpacing * 4)
