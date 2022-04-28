@@ -1,24 +1,17 @@
 /***********************************************************************
-* SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
-* SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
-*
-* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-***********************************************************************/
+ * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
+ * SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ ***********************************************************************/
 
 #ifndef Config_H
 #define Config_H
 
-#include <QStringList>
 #include <QSet>
+#include <QStringList>
 
-
-enum class Dirty
-{
-    Layout = 1,
-    AntiAliasing = 2,
-    Colors = 3,
-    Font
-};
+enum class Dirty { Layout = 1, AntiAliasing = 2, Colors = 3, Font };
 
 namespace Filelight
 {
@@ -30,7 +23,7 @@ public:
     static void read();
     static void write();
 
-    //keep everything positive, avoid using DON'T, NOT or NO
+    // keep everything positive, avoid using DON'T, NOT or NO
 
     static bool scanAcrossMounts;
     static bool scanRemoteMounts;

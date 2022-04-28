@@ -1,9 +1,9 @@
 /***********************************************************************
-* SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
-* SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
-*
-* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-***********************************************************************/
+ * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
+ * SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ ***********************************************************************/
 
 #include <QFont>
 #include <QFontMetrics>
@@ -18,16 +18,20 @@
 #include "sincos.h"
 #include "widget.h"
 
-
-
 namespace RadialMap
 {
 class Label
 {
 public:
-    Label(const RadialMap::Segment *s, int l) : segment(s), level(l), angle(segment->start() + (segment->length() / 2)) { }
+    Label(const RadialMap::Segment *s, int l)
+        : segment(s)
+        , level(l)
+        , angle(segment->start() + (segment->length() / 2))
+    {
+    }
 
-    bool tooClose(const int otherAngle) const {
+    bool tooClose(const int otherAngle) const
+    {
         return (angle > otherAngle - LABEL_ANGLE_MARGIN && angle < otherAngle + LABEL_ANGLE_MARGIN);
     }
 
@@ -43,32 +47,30 @@ public:
 
 void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
 {
-    //we are a friend of RadialMap::Map
+    // we are a friend of RadialMap::Map
 
-    QVector<Label*> list;
+    QVector<Label *> list;
     unsigned int startLevel = 0;
 
+    // 1. Create list of labels  sorted in the order they will be rendered
 
-    //1. Create list of labels  sorted in the order they will be rendered
-
-    if (m_focus && m_focus->file() != m_tree) { //separate behavior for selected vs unselected segments
-        //don't bother with files
+    if (m_focus && m_focus->file() != m_tree) { // separate behavior for selected vs unselected segments
+        // don't bother with files
         if (m_focus && m_focus->file() && !m_focus->file()->isFolder()) {
             return;
         }
 
-        //find the range of levels we will be potentially drawing labels for
-        //startLevel is the level above whatever m_focus is in
-        for (const Folder *p = (const Folder*)m_focus->file(); p != m_tree; ++startLevel) {
+        // find the range of levels we will be potentially drawing labels for
+        // startLevel is the level above whatever m_focus is in
+        for (const Folder *p = (const Folder *)m_focus->file(); p != m_tree; ++startLevel) {
             p = p->parent();
         }
 
-        //range=2 means 2 levels to draw labels for
+        // range=2 means 2 levels to draw labels for
 
         const uint start = m_focus->start();
-        const uint end = m_focus->end();  //boundary angles
+        const uint end = m_focus->end(); // boundary angles
         const uint minAngle = int(m_focus->length() * LABEL_MIN_ANGLE_FACTOR);
-
 
         //**** Levels should be on a scale starting with 0
         //**** range is a useless parameter
@@ -86,62 +88,61 @@ void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
         for (Segment *segment : m_map.m_signature[0]) {
             if (segment->length() > 288) {
                 list.append(new Label(segment, 0));
-
             }
         }
     }
 
     std::sort(list.begin(), list.end(), [](Label *item1, Label *item2) {
-        //you add 1440 to work round the fact that later you want the circle split vertically
-        //and as it is you start at 3 o' clock. It's to do with rightPrevY, stops annoying bug
+        // you add 1440 to work round the fact that later you want the circle split vertically
+        // and as it is you start at 3 o' clock. It's to do with rightPrevY, stops annoying bug
 
         int angle1 = (item1)->angle + 1440;
         int angle2 = (item2)->angle + 1440;
 
         // Also sort by level
         if (angle1 == angle2) {
-                return (item1->level > item2->level);
+            return (item1->level > item2->level);
         }
 
-        if (angle1 > 5760) angle1 -= 5760;
-        if (angle2 > 5760) angle2 -= 5760;
+        if (angle1 > 5760)
+            angle1 -= 5760;
+        if (angle2 > 5760)
+            angle2 -= 5760;
 
         return (angle1 < angle2);
-
     });
 
-    //2. Check to see if any adjacent labels are too close together
-    //   if so, remove it (the least significant labels, since we sort by level too).
+    // 2. Check to see if any adjacent labels are too close together
+    //    if so, remove it (the least significant labels, since we sort by level too).
 
     int pos = 0;
     while (pos < list.size() - 1) {
-        if (list[pos]->tooClose(list[pos+1]->angle)) {
-            delete list.takeAt(pos+1);
+        if (list[pos]->tooClose(list[pos + 1]->angle)) {
+            delete list.takeAt(pos + 1);
         } else {
             ++pos;
         }
     }
 
-    //used in next two steps
+    // used in next two steps
     bool varySizes;
     //**** should perhaps use doubles
-    int  *sizes = new int [ m_map.m_visibleDepth + 1 ]; //**** make sizes an array of floats I think instead (or doubles)
+    int *sizes = new int[m_map.m_visibleDepth + 1]; //**** make sizes an array of floats I think instead (or doubles)
 
     // If the minimum is larger than the default it fucks up further down
-    if (paint.font().pointSize() < 0 ||
-        paint.font().pointSize() < Config::minFontPitch) {
+    if (paint.font().pointSize() < 0 || paint.font().pointSize() < Config::minFontPitch) {
         QFont font = paint.font();
         font.setPointSize(Config::minFontPitch);
         paint.setFont(font);
     }
 
-    QVector<Label*>::iterator it;
+    QVector<Label *>::iterator it;
 
     do {
-        //3. Calculate font sizes
+        // 3. Calculate font sizes
 
         {
-            //determine current range of levels to draw for
+            // determine current range of levels to draw for
             uint range = 0;
 
             for (Label *label : list) {
@@ -150,13 +151,13 @@ void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
                 //**** better way would just be to assign if nothing is range
             }
 
-            range -= startLevel; //range 0 means 1 level of labels
+            range -= startLevel; // range 0 means 1 level of labels
 
             varySizes = Config::varyLabelFontSizes && (range != 0);
 
             if (varySizes) {
-                //create an array of font sizes for various levels
-                //will exceed normal font pitch automatically if necessary, but not minPitch
+                // create an array of font sizes for various levels
+                // will exceed normal font pitch automatically if necessary, but not minPitch
                 //**** this needs to be checked lots
 
                 //**** what if this is negative (min size gtr than default size)
@@ -171,13 +172,12 @@ void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
             }
         }
 
-        //4. determine label co-ordinates
-
+        // 4. determine label co-ordinates
 
         const int preSpacer = int(m_map.m_ringBreadth * 0.5) + m_map.m_innerRadius;
-        const int fullStrutLength = (m_map.width() - m_map.MAP_2MARGIN) / 2 + LABEL_MAP_SPACER; //full length of a strut from map center
+        const int fullStrutLength = (m_map.width() - m_map.MAP_2MARGIN) / 2 + LABEL_MAP_SPACER; // full length of a strut from map center
 
-        int prevLeftY  = 0;
+        int prevLeftY = 0;
         int prevRightY = height();
 
         QFont font;
@@ -192,31 +192,30 @@ void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
             QFontMetrics fontMetrics(font);
             const int minTextWidth = fontMetrics.boundingRect(QStringLiteral("M...")).width() + LABEL_TEXT_HMARGIN; // Fully elided string
 
-            const int fontHeight  = fontMetrics.height() + LABEL_TEXT_VMARGIN; //used to ensure label texts don't overlap
+            const int fontHeight = fontMetrics.height() + LABEL_TEXT_VMARGIN; // used to ensure label texts don't overlap
             const int lineSpacing = fontHeight / 4;
 
             const bool rightSide = (label->angle < 1440 || label->angle > 4320);
 
             double sinra, cosra;
-            const double ra = M_PI/2880 * label->angle; //convert to radians
+            const double ra = M_PI / 2880 * label->angle; // convert to radians
             sincos(ra, &sinra, &cosra);
-
 
             const int spacer = preSpacer + m_map.m_ringBreadth * label->level;
 
-            const int centerX = m_map.width()  / 2 + m_offset.x();  //centre relative to canvas
+            const int centerX = m_map.width() / 2 + m_offset.x(); // centre relative to canvas
             const int centerY = m_map.height() / 2 + m_offset.y();
             int targetX = centerX + cosra * spacer;
             int targetY = centerY - sinra * spacer;
             int startX = targetX + cosra * (fullStrutLength - spacer + m_map.m_ringBreadth / 2);
             int startY = targetY - sinra * (fullStrutLength - spacer);
 
-            if (rightSide) { //righthand side, going upwards
-                if (startY > prevRightY /*- fmh*/) { //then it is too low, needs to be drawn higher
+            if (rightSide) { // righthand side, going upwards
+                if (startY > prevRightY /*- fmh*/) { // then it is too low, needs to be drawn higher
                     startY = prevRightY /*- fmh*/;
                 }
-            } else {//lefthand side, going downwards
-                if (startY < prevLeftY/* + fmh*/) { //then we're too high, need to be drawn lower
+            } else { // lefthand side, going downwards
+                if (startY < prevLeftY /* + fmh*/) { // then we're too high, need to be drawn lower
                     startY = prevLeftY /*+ fmh*/;
                 }
             }
@@ -228,14 +227,14 @@ void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
             const int textWidth = fontMetrics.boundingRect(string).width() + LABEL_TEXT_HMARGIN;
             if (rightSide) {
                 if (startX + minTextWidth > width() || textY < fontHeight || middleX < targetX) {
-                    //skip this strut
+                    // skip this strut
                     //**** don't duplicate this code
-                    it = list.erase(it); //will delete the label and set it to list.current() which _should_ be the next ptr
+                    it = list.erase(it); // will delete the label and set it to list.current() which _should_ be the next ptr
                     delete label;
                     break;
                 }
 
-                prevRightY = textY - fontHeight - lineSpacing; //must be after above's "continue"
+                prevRightY = textY - fontHeight - lineSpacing; // must be after above's "continue"
 
                 if (m_offset.x() + m_map.width() + textWidth < width()) {
                     startX = m_offset.x() + m_map.width();
@@ -247,8 +246,8 @@ void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
                 textX = startX + LABEL_TEXT_HMARGIN;
             } else { // left side
                 if (startX - minTextWidth < 0 || textY > height() || middleX > targetX) {
-                    //skip this strut
-                    it = list.erase(it); //will delete the label and set it to list.current() which _should_ be the next ptr
+                    // skip this strut
+                    it = list.erase(it); // will delete the label and set it to list.current() which _should_ be the next ptr
                     delete label;
                     break;
                 }
@@ -275,15 +274,14 @@ void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
             label->qs = string;
         }
 
-        //if an element is deleted at this stage, we need to do this whole
-        //iteration again, thus the following loop
+        // if an element is deleted at this stage, we need to do this whole
+        // iteration again, thus the following loop
         //**** in rare case that deleted label was last label in top level
-        //     and last in labelList too, this will not work as expected (not critical)
+        //      and last in labelList too, this will not work as expected (not critical)
 
     } while (it != list.end());
 
-
-    //5. Render labels
+    // 5. Render labels
 
     QFont font;
     for (Label *label : list) {
@@ -302,7 +300,6 @@ void RadialMap::Widget::paintExplodedLabels(QPainter &paint) const
     }
 
     qDeleteAll(list);
-    delete [] sizes;
+    delete[] sizes;
 }
 }
-

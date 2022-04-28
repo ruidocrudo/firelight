@@ -60,12 +60,10 @@ void Filelight::OverviewWidget::addButtons(KActionCollection *actionCollection)
     addAction(actionCollection->action(QStringLiteral("scan_folder")), buttonLayout);
     addAction(actionCollection->action(QStringLiteral("scan_home")), buttonLayout);
     static const bool inSandbox =
-        !(QStandardPaths::locate(QStandardPaths::RuntimeLocation, QLatin1String("flatpak-info")).isEmpty() ||
-          qEnvironmentVariableIsSet("SNAP"));
+        !(QStandardPaths::locate(QStandardPaths::RuntimeLocation, QLatin1String("flatpak-info")).isEmpty() || qEnvironmentVariableIsSet("SNAP"));
     if (!inSandbox) {
         addAction(actionCollection->action(QStringLiteral("scan_root")), buttonLayout);
     }
 
     buttonLayout->addSpacerItem(new QSpacerItem(0, 0, QSizePolicy::Expanding));
-
 }

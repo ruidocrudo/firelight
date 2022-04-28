@@ -1,46 +1,47 @@
 /***********************************************************************
-* SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
-* SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
-* SPDX-FileCopyrightText: 2017 Harald Sitter <sitter@kde.org>
-*
-* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-***********************************************************************/
+ * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
+ * SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
+ * SPDX-FileCopyrightText: 2017 Harald Sitter <sitter@kde.org>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ ***********************************************************************/
 
 #include "mainWindow.h"
-#include "historyAction.h"
 #include "Config.h"
 #include "define.h"
 #include "fileTree.h"
+#include "historyAction.h"
 #include "progressBox.h"
 #include "radialMap/widget.h"
 #include "scan.h"
 #include "settingsDialog.h"
 
-#include <cstdlib>            //std::exit()
+#include <cstdlib> //std::exit()
 #include <iostream>
 
 #include <KActionCollection>
 #include <KConfigGroup>
-#include <KEditToolBar>     //for editToolbar dialog
+#include <KEditToolBar> //for editToolbar dialog
 #include <KHistoryComboBox>
 #include <KIO/Global> // upUrl
 #include <KLocalizedString>
-#include <KMessageBox>  //::start()
+#include <KMessageBox> //::start()
 #include <KShell>
 #include <KShortcutsDialog>
 #include <KStandardAction>
-#include <KUrlCompletion>   //locationbar
+#include <KUrlCompletion> //locationbar
 
-#include <QApplication>     //setupActions()
+#include <QApplication> //setupActions()
 #include <QDir>
 #include <QFileDialog>
+#include <QLineEdit>
 #include <QScrollArea>
 #include <QStatusBar>
-#include <QLineEdit>
 
 #include "overviewWidget.h"
 
-namespace Filelight {
+namespace Filelight
+{
 
 MainWindow::MainWindow()
     : KXmlGuiWindow()
@@ -97,7 +98,7 @@ MainWindow::MainWindow()
     setupActions();
     createGUI(QStringLiteral("filelightui.rc"));
 
-    stateChanged(QStringLiteral("scan_failed")); //bah! doesn't affect the parts' actions, should I add them to the actionCollection here?
+    stateChanged(QStringLiteral("scan_failed")); // bah! doesn't affect the parts' actions, should I add them to the actionCollection here?
 
     connect(this, &MainWindow::started, this, &MainWindow::scanStarted);
     connect(this, &MainWindow::completed, this, &MainWindow::scanCompleted);
@@ -117,7 +118,7 @@ void MainWindow::scan(const QUrl &u)
     slotScanUrl(u);
 }
 
-void MainWindow::setupActions() //singleton function
+void MainWindow::setupActions() // singleton function
 {
     KActionCollection *const ac = actionCollection();
 
@@ -149,7 +150,6 @@ void MainWindow::setupActions() //singleton function
     action->setText(i18n("Rescan"));
     action->setIcon(QIcon::fromTheme(QStringLiteral("view-refresh")));
     ac->setDefaultShortcut(action, QKeySequence::Refresh);
-
 
     action = ac->addAction(QStringLiteral("scan_stop"), this, &MainWindow::slotAbortScan);
     action->setText(i18n("Stop"));
@@ -204,18 +204,18 @@ void MainWindow::closeEvent(QCloseEvent *event)
     KXmlGuiWindow::closeEvent(event);
 }
 
-void MainWindow::configToolbars() //slot
+void MainWindow::configToolbars() // slot
 {
     KEditToolBar dialog(factory(), this);
 
-    if (dialog.exec()) //krazy:exclude=crashy
+    if (dialog.exec()) // krazy:exclude=crashy
     {
         createGUI(QStringLiteral("filelightui.rc"));
         applyMainWindowSettings(KSharedConfig::openConfig()->group("window"));
     }
 }
 
-void MainWindow::configKeys() //slot
+void MainWindow::configKeys() // slot
 {
     KShortcutsDialog::showDialog(actionCollection(), KShortcutsEditor::LetterShortcutsAllowed, this);
 }
@@ -232,9 +232,10 @@ void MainWindow::slotScanHomeFolder()
 
 void MainWindow::slotSaveSvg()
 {
-    const QString path = QFileDialog::getSaveFileName(
-        this, i18nc("@title:window", "Save as SVG"), QString(),
-        i18nc("filedialog type filter", "SVG Files (*.svg);;All Files(*)"));
+    const QString path = QFileDialog::getSaveFileName(this,
+                                                      i18nc("@title:window", "Save as SVG"),
+                                                      QString(),
+                                                      i18nc("filedialog type filter", "SVG Files (*.svg);;All Files(*)"));
     if (path.isEmpty()) {
         return;
     }
@@ -276,18 +277,17 @@ bool MainWindow::slotScanUrl(const QUrl &url)
 {
     const QUrl oldUrl = this->url();
 
-    if (openUrl(url))
-    {
+    if (openUrl(url)) {
         m_histories->push(oldUrl);
         return true;
-    }
-    else
+    } else
         return false;
 }
 
 void MainWindow::slotAbortScan()
 {
-    if (closeUrl()) action("scan_stop")->setEnabled(false);
+    if (closeUrl())
+        action("scan_stop")->setEnabled(false);
 }
 
 void MainWindow::scanStarted()
@@ -318,20 +318,19 @@ void MainWindow::scanCompleted()
         action("go_up")->setEnabled(false);
         action("go_up")->setStatusTip(QString());
         action("go_up")->setToolTip(QString());
-    }
-    else {
+    } else {
         action("go_up")->setEnabled(true);
         action("go_up")->setStatusTip(KIO::upUrl(url).path());
         action("go_up")->setToolTip(KIO::upUrl(url).path());
     }
 
-    m_recentScans->addUrl(url); //FIXME doesn't set the tick
+    m_recentScans->addUrl(url); // FIXME doesn't set the tick
 }
 
 void MainWindow::urlAboutToChange()
 {
-    //called when part's URL is about to change internally
-    //the part will then create the Map and emit completed()
+    // called when part's URL is about to change internally
+    // the part will then create the Map and emit completed()
 
     m_histories->push(url());
 }
@@ -340,15 +339,16 @@ void MainWindow::urlAboutToChange()
   SESSION MANAGEMENT
  **********************************************/
 
-void MainWindow::saveProperties(KConfigGroup &configgroup) //virtual
+void MainWindow::saveProperties(KConfigGroup &configgroup) // virtual
 {
-    if (!m_histories) return;
+    if (!m_histories)
+        return;
 
     m_histories->save(configgroup);
     configgroup.writeEntry("currentMap", url().path());
 }
 
-void MainWindow::readProperties(const KConfigGroup &configgroup) //virtual
+void MainWindow::readProperties(const KConfigGroup &configgroup) // virtual
 {
     m_histories->restore(configgroup);
     slotScanPath(configgroup.group("General").readEntry("currentMap", QString()));
@@ -356,23 +356,22 @@ void MainWindow::readProperties(const KConfigGroup &configgroup) //virtual
 
 void MainWindow::postInit()
 {
-    if (url().isEmpty()) //if url is not empty openUrl() has been called immediately after ctor, which happens
+    if (url().isEmpty()) // if url is not empty openUrl() has been called immediately after ctor, which happens
     {
         m_map->hide();
         showOverview();
 
-        //FIXME KXMLGUI is b0rked, it should allow us to set this
-        //BEFORE createGUI is called but it doesn't
+        // FIXME KXMLGUI is b0rked, it should allow us to set this
+        // BEFORE createGUI is called but it doesn't
         stateChanged(QStringLiteral("scan_failed"));
     }
 }
 
 bool MainWindow::openUrl(const QUrl &u)
 {
-
-    //TODO everyone hates dialogs, instead render the text in big fonts on the Map
-    //TODO should have an empty QUrl until scan is confirmed successful
-    //TODO probably should set caption to QString::null while map is unusable
+    // TODO everyone hates dialogs, instead render the text in big fonts on the Map
+    // TODO should have an empty QUrl until scan is confirmed successful
+    // TODO probably should set caption to QString::null while map is unusable
 
 #define KMSG(s) KMessageBox::information(widget(), s)
 
@@ -380,29 +379,18 @@ bool MainWindow::openUrl(const QUrl &u)
     const QString localPath = uri.toLocalFile();
     const bool isLocal = uri.isLocalFile();
 
-    if (uri.isEmpty())
-    {
-        //do nothing, chances are the user accidentally pressed ENTER
-    }
-    else if (!uri.isValid())
-    {
+    if (uri.isEmpty()) {
+        // do nothing, chances are the user accidentally pressed ENTER
+    } else if (!uri.isValid()) {
         KMSG(i18n("The entered URL cannot be parsed; it is invalid."));
-    }
-    else if (isLocal && !QDir::isAbsolutePath(localPath))
-    {
+    } else if (isLocal && !QDir::isAbsolutePath(localPath)) {
         KMSG(i18n("Filelight only accepts absolute paths, eg. /%1", localPath));
-    }
-    else if (isLocal && !QDir(localPath).exists())
-    {
+    } else if (isLocal && !QDir(localPath).exists()) {
         KMSG(i18n("Folder not found: %1", localPath));
-    }
-    else if (isLocal && !QDir(localPath).isReadable())
-    {
+    } else if (isLocal && !QDir(localPath).isReadable()) {
         KMSG(i18n("Unable to enter: %1\nYou do not have access rights to this location.", localPath));
-    }
-    else
-    {
-        //we don't want to be using the overview screen anymore
+    } else {
+        // we don't want to be using the overview screen anymore
         hideOverview();
 
         m_stateWidget->show();
@@ -431,7 +419,8 @@ bool MainWindow::closeUrl()
     return true;
 }
 
-QString MainWindow::prettyUrl(const QUrl &url) const {
+QString MainWindow::prettyUrl(const QUrl &url) const
+{
     return url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toString();
 }
 
@@ -441,9 +430,9 @@ void MainWindow::updateURL(const QUrl &u)
         m_manager->abort();
 
     if (u == url())
-        m_manager->emptyCache(); //same as rescan()
+        m_manager->emptyCache(); // same as rescan()
 
-    //do this last, or it breaks Konqi location bar
+    // do this last, or it breaks Konqi location bar
     setUrl(u);
 }
 
@@ -476,14 +465,15 @@ void MainWindow::configFilelight()
     connect(dialog, &SettingsDialog::canvasIsDirty, m_map, &RadialMap::Widget::refresh);
     connect(dialog, &SettingsDialog::mapIsInvalid, m_manager, &ScanManager::emptyCache);
 
-    dialog->show(); //deletes itself
+    dialog->show(); // deletes itself
 }
 
 bool MainWindow::start(const QUrl &url)
 {
     if (!m_started) {
-        connect(m_map, &RadialMap::Widget::mouseHover,
-                [&](const QString &msg) { statusBar()->showMessage(msg); });
+        connect(m_map, &RadialMap::Widget::mouseHover, [&](const QString &msg) {
+            statusBar()->showMessage(msg);
+        });
         connect(m_map, &RadialMap::Widget::folderCreated, statusBar(), &QStatusBar::clearMessage);
         m_started = true;
     }
@@ -496,12 +486,11 @@ bool MainWindow::start(const QUrl &url)
     if (m_manager->start(url)) {
         const QString s = i18n("Scanning: %1", prettyUrl(url));
         stateChanged(QStringLiteral("scan_started"));
-        Q_EMIT started(); //as a MainWindow, we have to do this
+        Q_EMIT started(); // as a MainWindow, we have to do this
         Q_EMIT setWindowCaption(s);
         statusBar()->showMessage(s);
         m_map->hide();
-        m_map->invalidate(); //to maintain ui consistency
-
+        m_map->invalidate(); // to maintain ui consistency
 
         return true;
     }
@@ -518,7 +507,7 @@ void MainWindow::rescan()
         return;
     }
 
-    m_manager->emptyCache(); //causes canvas to invalidate
+    m_manager->emptyCache(); // causes canvas to invalidate
     m_map->hide();
     m_stateWidget->show();
     start(url());
@@ -534,8 +523,7 @@ void MainWindow::folderScanCompleted(Folder *tree)
         m_map->create(tree);
 
         stateChanged(QStringLiteral("scan_complete"));
-    }
-    else {
+    } else {
         stateChanged(QStringLiteral("scan_failed"));
         Q_EMIT canceled(i18n("Scan failed: %1", prettyUrl(url())));
         Q_EMIT setWindowCaption(QString());
@@ -553,14 +541,12 @@ void MainWindow::folderScanCompleted(Folder *tree)
 
 void MainWindow::mapChanged(const Folder *tree)
 {
-    //IMPORTANT -> url() has already been set
+    // IMPORTANT -> url() has already been set
 
     Q_EMIT setWindowCaption(prettyUrl(url()));
 
     const int fileCount = tree->children();
-    const QString text = (fileCount == 0) ?
-        i18n("No files.") :
-        i18np("1 file", "%1 files",fileCount);
+    const QString text = (fileCount == 0) ? i18n("No files.") : i18np("1 file", "%1 files", fileCount);
 
     m_numberOfFiles->setText(text);
 }
@@ -584,4 +570,4 @@ void MainWindow::hideOverview()
     }
 }
 
-} //namespace Filelight
+} // namespace Filelight

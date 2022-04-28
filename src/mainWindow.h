@@ -1,10 +1,10 @@
 /***********************************************************************
-* SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
-* SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
-* SPDX-FileCopyrightText: 2017 Harald Sitter <sitter@kde.org>
-*
-* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-***********************************************************************/
+ * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
+ * SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
+ * SPDX-FileCopyrightText: 2017 Harald Sitter <sitter@kde.org>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ ***********************************************************************/
 
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
@@ -15,7 +15,8 @@
 
 class QLabel;
 
-namespace RadialMap {
+namespace RadialMap
+{
 class Widget;
 }
 class Folder;
@@ -27,7 +28,8 @@ class KRecentFilesAction;
 class ProgressBox;
 class HistoryCollection;
 
-namespace Filelight {
+namespace Filelight
+{
 
 class ScanManager;
 class OverviewWidget;
@@ -44,8 +46,8 @@ public:
 Q_SIGNALS:
     void started(); // FIXME: Could be replaced by direct func call once merged with mainwindow
     void completed();
-    void canceled(const QString&);
-    void setWindowCaption(const QString&);
+    void canceled(const QString &);
+    void setWindowCaption(const QString &);
 
 private Q_SLOTS:
     void slotUp();
@@ -54,8 +56,8 @@ private Q_SLOTS:
     void slotScanHomeFolder();
     void slotSaveSvg();
     void slotScanRootFolder();
-    bool slotScanUrl(const QUrl&);
-    bool slotScanPath(const QString&);
+    bool slotScanUrl(const QUrl &);
+    bool slotScanPath(const QString &);
     void slotAbortScan();
 
     void configToolbars();
@@ -67,19 +69,19 @@ private Q_SLOTS:
 
     void urlAboutToChange();
 
-    bool openUrl(const QUrl&);
+    bool openUrl(const QUrl &);
     void configFilelight();
     void rescan();
 
     void postInit();
-    void folderScanCompleted(Folder*);
-    void mapChanged(const Folder*);
+    void folderScanCompleted(Folder *);
+    void mapChanged(const Folder *);
     void updateURL(const QUrl &);
     void rescanSingleDir(const QUrl &);
 
 protected:
-    void saveProperties(KConfigGroup&) override;
-    void readProperties(const KConfigGroup&) override;
+    void saveProperties(KConfigGroup &) override;
+    void readProperties(const KConfigGroup &) override;
     void closeEvent(QCloseEvent *event) override;
 
 private:
@@ -88,26 +90,26 @@ private:
     QString prettyUrl(const QUrl &url) const;
     void showOverview();
     void hideOverview();
-    bool start(const QUrl&);
+    bool start(const QUrl &);
 
     KSqueezedTextLabel *m_status[2];
-    KHistoryComboBox   *m_combo;
-    HistoryCollection  *m_histories;
+    KHistoryComboBox *m_combo;
+    HistoryCollection *m_histories;
     KRecentFilesAction *m_recentScans;
 
-    QLayout            *m_layout;
+    QLayout *m_layout;
     OverviewWidget *m_overviewWidget;
-    RadialMap::Widget  *m_map;
-    ProgressBox        *m_stateWidget;
-    ScanManager        *m_manager;
-    QLabel             *m_numberOfFiles;
+    RadialMap::Widget *m_map;
+    ProgressBox *m_stateWidget;
+    ScanManager *m_manager;
+    QLabel *m_numberOfFiles;
 
     bool m_started;
-
 
     // KPart Compat helper
 public:
     QUrl url() const;
+
 private:
     void setUrl(const QUrl &url);
     QUrl m_url;

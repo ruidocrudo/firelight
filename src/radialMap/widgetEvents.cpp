@@ -1,57 +1,57 @@
 /***********************************************************************
-* SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
-* SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
-*
-* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-***********************************************************************/
+ * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
+ * SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ ***********************************************************************/
 
-#include "fileTree.h"
 #include "Config.h"
-#include "radialMap.h"   //class Segment
+#include "fileTree.h"
+#include "radialMap.h" //class Segment
 #include "widget.h"
 
-#include <KCursor>     //::mouseMoveEvent()
-#include <KJob>
-#include <KIO/Job>     //::mousePressEvent()
-#include <KIO//DeleteJob>
-#include <KMessageBox> //::mousePressEvent()
-#include <QMenu>  //::mousePressEvent()
-#include <KTerminalLauncherJob>
-#include <QUrl>
+#include <KCursor> //::mouseMoveEvent()
+#include <KIO //DeleteJob>
+#include <KIO/Job> //::mousePressEvent()
 #include <KIO/JobUiDelegate>
 #include <KIO/OpenUrlJob>
+#include <KJob>
 #include <KLocalizedString>
+#include <KMessageBox> //::mousePressEvent()
+#include <KTerminalLauncherJob>
+#include <QMenu> //::mousePressEvent()
+#include <QUrl>
 
+#include <KUrlMimeData>
 #include <QApplication> //QApplication::setOverrideCursor()
 #include <QClipboard>
-#include <QPainter>
-#include <QTimer>      //::resizeEvent()
-#include <QDropEvent>
-#include <QPaintEvent>
-#include <QResizeEvent>
-#include <QMouseEvent>
 #include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QMimeData>
-#include <KUrlMimeData>
-#include <QWindow>
+#include <QMouseEvent>
+#include <QPaintEvent>
+#include <QPainter>
+#include <QResizeEvent>
 #include <QScreen>
+#include <QTimer> //::resizeEvent()
+#include <QWindow>
 
-#include <cmath>         //::segmentAt()
+#include <cmath> //::segmentAt()
 
 #include <KIO/OpenUrlJob>
 
-void RadialMap::Widget::resizeEvent(QResizeEvent*)
+void RadialMap::Widget::resizeEvent(QResizeEvent *)
 {
     if (m_map.resize(rect()))
         m_timer.setSingleShot(true);
-    m_timer.start(500); //will cause signature to rebuild for new size
+    m_timer.start(500); // will cause signature to rebuild for new size
 
-    //always do these as they need to be initialised on creation
+    // always do these as they need to be initialised on creation
     m_offset.rx() = (width() - m_map.width()) / 2;
     m_offset.ry() = (height() - m_map.height()) / 2;
 }
 
-void RadialMap::Widget::paintEvent(QPaintEvent*)
+void RadialMap::Widget::paintEvent(QPaintEvent *)
 {
     QPainter paint;
     paint.begin(this);
@@ -63,58 +63,57 @@ void RadialMap::Widget::paintEvent(QPaintEvent*)
         return;
     }
 
-    //exploded labels
-    if (!m_map.isNull() && !m_timer.isActive())
-    {
+    // exploded labels
+    if (!m_map.isNull() && !m_timer.isActive()) {
         if (Config::antialias) {
             paint.setRenderHint(QPainter::Antialiasing);
-            //make lines appear on pixel boundaries
+            // make lines appear on pixel boundaries
             paint.translate(0.5, 0.5);
         }
         paintExplodedLabels(paint);
     }
 }
 
-const RadialMap::Segment* RadialMap::Widget::segmentAt(QPointF e) const
+const RadialMap::Segment *RadialMap::Widget::segmentAt(QPointF e) const
 {
-    //determine which segment QPointF e is above
+    // determine which segment QPointF e is above
 
     e -= m_offset;
 
     if (m_map.m_signature.isEmpty())
         return nullptr;
 
-    if (e.x() <= m_map.width() && e.y() <= m_map.height())
-    {
-        //transform to cartesian coords
-        e.rx() -= m_map.width() / 2; //should be an int
-        e.ry()  = m_map.height() / 2 - e.y();
+    if (e.x() <= m_map.width() && e.y() <= m_map.height()) {
+        // transform to cartesian coords
+        e.rx() -= m_map.width() / 2; // should be an int
+        e.ry() = m_map.height() / 2 - e.y();
 
         double length = hypot(e.x(), e.y());
 
-        if (length >= m_map.m_innerRadius) //not hovering over inner circle
+        if (length >= m_map.m_innerRadius) // not hovering over inner circle
         {
-            uint depth  = ((int)length - m_map.m_innerRadius) / m_map.m_ringBreadth;
+            uint depth = ((int)length - m_map.m_innerRadius) / m_map.m_ringBreadth;
 
             if (depth <= m_map.m_visibleDepth) //**** do earlier since you can //** check not outside of range
             {
-                //vector calculation, reduces to simple trigonometry
-                //cos angle = (aibi + ajbj) / albl
-                //ai = x, bi=1, aj=y, bj=0
-                //cos angle = x / (length)
+                // vector calculation, reduces to simple trigonometry
+                // cos angle = (aibi + ajbj) / albl
+                // ai = x, bi=1, aj=y, bj=0
+                // cos angle = x / (length)
 
-                uint a  = (uint)(acos((double)e.x() / length) * 916.736);  //916.7324722 = #radians in circle * 16
+                uint a = (uint)(acos((double)e.x() / length) * 916.736); // 916.7324722 = #radians in circle * 16
 
-                //acos only understands 0-180 degrees
-                if (e.y() < 0) a = 5760 - a;
+                // acos only understands 0-180 degrees
+                if (e.y() < 0)
+                    a = 5760 - a;
 
                 for (Segment *segment : m_map.m_signature[depth]) {
                     if (segment->intersects(a))
                         return segment;
                 }
             }
-        }
-        else return m_rootSegment; //hovering over inner circle
+        } else
+            return m_rootSegment; // hovering over inner circle
     }
 
     return nullptr;
@@ -122,9 +121,9 @@ const RadialMap::Segment* RadialMap::Widget::segmentAt(QPointF e) const
 
 void RadialMap::Widget::mouseMoveEvent(QMouseEvent *e)
 {
-    //set m_focus to what we hover over, update UI if it's a new segment
+    // set m_focus to what we hover over, update UI if it's a new segment
 
-    Segment const * const oldFocus = m_focus;
+    Segment const *const oldFocus = m_focus;
     m_focus = segmentAt(e->pos());
 
     if (!m_focus) {
@@ -158,24 +157,17 @@ void RadialMap::Widget::mouseMoveEvent(QMouseEvent *e)
 
     setCursor(Qt::PointingHandCursor);
 
-    QString string = i18nc("Tooltip of file/folder, %1 is path, %2 is size",
-            "%1\n%2",
-            m_focus->file()->displayPath(),
-            m_focus->file()->humanReadableSize());
+    QString string = i18nc("Tooltip of file/folder, %1 is path, %2 is size", "%1\n%2", m_focus->file()->displayPath(), m_focus->file()->humanReadableSize());
 
     if (m_focus->file()->isFolder()) {
-        int files = static_cast<const Folder*>(m_focus->file())->children();
+        int files = static_cast<const Folder *>(m_focus->file())->children();
         const uint percent = uint((100 * files) / (double)m_tree->children());
 
         string += QLatin1Char('\n');
         if (percent > 0) {
-            string += i18ncp("Tooltip of folder, %1 is number of files",
-                    "%1 File (%2%)", "%1 Files (%2%)",
-                    files, percent);
+            string += i18ncp("Tooltip of folder, %1 is number of files", "%1 File (%2%)", "%1 Files (%2%)", files, percent);
         } else {
-            string += i18ncp("Tooltip of folder, %1 is number of files",
-                    "%1 File", "%1 Files",
-                    files);
+            string += i18ncp("Tooltip of folder, %1 is number of files", "%1 File", "%1 Files", files);
         }
     }
 
@@ -219,7 +211,8 @@ void RadialMap::Widget::enterEvent(QEnterEvent *)
 void RadialMap::Widget::enterEvent(QEvent *)
 #endif
 {
-    if (!m_focus) return;
+    if (!m_focus)
+        return;
 
     setCursor(Qt::PointingHandCursor);
     Q_EMIT mouseHover(m_focus->file()->displayPath());
@@ -236,13 +229,13 @@ void RadialMap::Widget::mousePressEvent(QMouseEvent *e)
     if (!isEnabled())
         return;
 
-    //m_focus is set correctly (I've been strict, I assure you it is correct!)
+    // m_focus is set correctly (I've been strict, I assure you it is correct!)
 
     if (!m_focus || m_focus->isFake()) {
         return;
     }
 
-    const QUrl url   = Widget::url(m_focus->file());
+    const QUrl url = Widget::url(m_focus->file());
     const bool isDir = m_focus->file()->isFolder();
 
     // Open file
@@ -255,7 +248,7 @@ void RadialMap::Widget::mousePressEvent(QMouseEvent *e)
 
     if (e->button() == Qt::LeftButton) {
         if (m_focus->file() != m_tree) {
-            Q_EMIT activated(url); //activate first, this will cause UI to prepare itself
+            Q_EMIT activated(url); // activate first, this will cause UI to prepare itself
             createFromCache((Folder *)m_focus->file());
         } else if (KIO::upUrl(url) != url) {
             Q_EMIT giveMeTreeFor(KIO::upUrl(url));
@@ -270,14 +263,14 @@ void RadialMap::Widget::mousePressEvent(QMouseEvent *e)
     }
 
     // Actions in the right click menu
-    QAction* openFileManager = nullptr;
-    QAction* openTerminal = nullptr;
-    QAction* centerMap = nullptr;
-    QAction* openFile = nullptr;
-    QAction* copyClipboard = nullptr;
-    QAction* deleteItem = nullptr;
-    QAction* doNotScanItem = nullptr;
-    QAction* rescanAction = nullptr;
+    QAction *openFileManager = nullptr;
+    QAction *openTerminal = nullptr;
+    QAction *centerMap = nullptr;
+    QAction *openFile = nullptr;
+    QAction *copyClipboard = nullptr;
+    QAction *deleteItem = nullptr;
+    QAction *doNotScanItem = nullptr;
+    QAction *rescanAction = nullptr;
 
     QMenu popup;
     popup.setTitle(m_focus->file()->displayPath(m_tree));
@@ -286,12 +279,12 @@ void RadialMap::Widget::mousePressEvent(QMouseEvent *e)
         openFileManager = popup.addAction(QIcon::fromTheme(QStringLiteral("system-file-manager")), i18n("Open &File Manager Here"));
 
         if (url.scheme() == QLatin1String("file")) {
-            openTerminal = popup.addAction(QIcon::fromTheme(QStringLiteral( "utilities-terminal" )), i18n("Open &Terminal Here"));
+            openTerminal = popup.addAction(QIcon::fromTheme(QStringLiteral("utilities-terminal")), i18n("Open &Terminal Here"));
         }
 
         if (m_focus->file() != m_tree) {
             popup.addSeparator();
-            centerMap = popup.addAction(QIcon::fromTheme(QStringLiteral( "zoom-in" )), i18n("&Center Map Here"));
+            centerMap = popup.addAction(QIcon::fromTheme(QStringLiteral("zoom-in")), i18n("&Center Map Here"));
         }
 
         popup.addSeparator();
@@ -302,19 +295,19 @@ void RadialMap::Widget::mousePressEvent(QMouseEvent *e)
     }
 
     popup.addSeparator();
-    copyClipboard = popup.addAction(QIcon::fromTheme(QStringLiteral( "edit-copy" )), i18n("&Copy to clipboard"));
+    copyClipboard = popup.addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), i18n("&Copy to clipboard"));
 
     if (m_focus->file() != m_tree) {
         popup.addSeparator();
-        deleteItem = popup.addAction(QIcon::fromTheme(QStringLiteral( "edit-delete" )), i18n("&Delete"));
+        deleteItem = popup.addAction(QIcon::fromTheme(QStringLiteral("edit-delete")), i18n("&Delete"));
     }
 
-    QAction* clicked = popup.exec(e->globalPos(), nullptr);
+    QAction *clicked = popup.exec(e->globalPos(), nullptr);
 
     if (openFileManager && clicked == openFileManager) {
-            KIO::OpenUrlJob *job = new KIO::OpenUrlJob(url, QStringLiteral("inode/directory"), this);
-            job->setUiDelegate(new KIO::JobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, window()));
-            job->start();
+        KIO::OpenUrlJob *job = new KIO::OpenUrlJob(url, QStringLiteral("inode/directory"), this);
+        job->setUiDelegate(new KIO::JobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, window()));
+        job->start();
     } else if (rescanAction && clicked == rescanAction) {
         Q_EMIT rescanRequested(url);
     } else if (openTerminal && clicked == openTerminal) {
@@ -323,7 +316,7 @@ void RadialMap::Widget::mousePressEvent(QMouseEvent *e)
         job->setWorkingDirectory(url.path());
         job->start();
     } else if (centerMap && clicked == centerMap) {
-        Q_EMIT activated(url); //activate first, this will cause UI to prepare itself
+        Q_EMIT activated(url); // activate first, this will cause UI to prepare itself
         createFromCache((Folder *)m_focus->file());
     } else if (doNotScanItem && clicked == doNotScanItem) {
         if (!Config::skipList.contains(Widget::url(m_focus->file()).toLocalFile())) {
@@ -335,18 +328,16 @@ void RadialMap::Widget::mousePressEvent(QMouseEvent *e)
         job->setUiDelegate(new KIO::JobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, this));
         job->start();
     } else if (clicked == copyClipboard) {
-        QMimeData* mimedata = new QMimeData();
+        QMimeData *mimedata = new QMimeData();
         mimedata->setUrls(QList<QUrl>() << url);
-        QApplication::clipboard()->setMimeData(mimedata , QClipboard::Clipboard);
+        QApplication::clipboard()->setMimeData(mimedata, QClipboard::Clipboard);
     } else if (clicked == deleteItem && m_focus->file() != m_tree) {
         m_toBeDeleted = m_focus;
         const QUrl url = Widget::url(m_toBeDeleted->file());
         const QString message = m_toBeDeleted->file()->isFolder()
-                ? i18n("<qt>The folder at <i>'%1'</i> will be <b>recursively</b> and <b>permanently</b> deleted.</qt>", url.toString())
-                : i18n("<qt><i>'%1'</i> will be <b>permanently</b> deleted.</qt>", url.toString());
-        const int userIntention = KMessageBox::warningContinueCancel(
-                    this, message,
-                    QString(), KGuiItem(i18n("&Delete"), QStringLiteral("edit-delete")));
+            ? i18n("<qt>The folder at <i>'%1'</i> will be <b>recursively</b> and <b>permanently</b> deleted.</qt>", url.toString())
+            : i18n("<qt><i>'%1'</i> will be <b>permanently</b> deleted.</qt>", url.toString());
+        const int userIntention = KMessageBox::warningContinueCancel(this, message, QString(), KGuiItem(i18n("&Delete"), QStringLiteral("edit-delete")));
 
         if (userIntention == KMessageBox::Continue) {
             KIO::Job *job = KIO::del(url);
@@ -355,7 +346,7 @@ void RadialMap::Widget::mousePressEvent(QMouseEvent *e)
             setEnabled(false);
         }
     } else {
-        //ensure m_focus is set for new mouse position
+        // ensure m_focus is set for new mouse position
         sendFakeMouseEvent();
     }
 }
@@ -389,7 +380,6 @@ void RadialMap::Widget::dragEnterEvent(QDragEnterEvent *e)
 
 void RadialMap::Widget::changeEvent(QEvent *e)
 {
-    if (e->type() == QEvent::ApplicationPaletteChange ||
-        e->type() == QEvent::PaletteChange)
+    if (e->type() == QEvent::ApplicationPaletteChange || e->type() == QEvent::PaletteChange)
         m_map.paint();
 }

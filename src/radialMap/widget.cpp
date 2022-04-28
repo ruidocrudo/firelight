@@ -1,31 +1,30 @@
 /***********************************************************************
-* SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
-* SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
-*
-* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-***********************************************************************/
+ * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
+ * SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ ***********************************************************************/
 
 #include "widget.h"
 
 #include "fileTree.h"
 #include "radialMap.h" //constants
 
-#include <KCursor>        //ctor
+#include <KCursor> //ctor
 
-#include <QApplication>   //sendEvent
-#include <QBitmap>        //ctor - finding cursor size
-#include <QCursor>        //slotPostMouseEvent()
+#include <QApplication> //sendEvent
+#include <QBitmap> //ctor - finding cursor size
+#include <QCursor> //slotPostMouseEvent()
 #include <QDebug>
-#include <QTimer>         //member
-
+#include <QTimer> //member
 
 RadialMap::Widget::Widget(QWidget *parent)
-        : QWidget(parent)
-        , m_tree(nullptr)
-        , m_focus(nullptr)
-        , m_map()
-        , m_rootSegment(nullptr) //TODO we don't delete it, *shrug*
-        , m_toBeDeleted(nullptr)
+    : QWidget(parent)
+    , m_tree(nullptr)
+    , m_focus(nullptr)
+    , m_map()
+    , m_rootSegment(nullptr) // TODO we don't delete it, *shrug*
+    , m_toBeDeleted(nullptr)
 {
     setAcceptDrops(true);
     setMinimumSize(350, 250);
@@ -42,83 +41,77 @@ RadialMap::Widget::~Widget()
     delete m_rootSegment;
 }
 
-
 QString RadialMap::Widget::path() const
 {
     return m_tree->displayPath();
 }
 
-QUrl RadialMap::Widget::url(File const * const file) const
+QUrl RadialMap::Widget::url(File const *const file) const
 {
     return file ? file->url() : m_tree->url();
 }
 
 void RadialMap::Widget::invalidate()
 {
-    if (isValid())
-    {
+    if (isValid()) {
         //**** have to check that only way to invalidate is this function frankly
         //**** otherwise you may get bugs..
 
-        //disable mouse tracking
+        // disable mouse tracking
         setMouseTracking(false);
 
         // Get this before reseting m_tree below
         QUrl invalidatedUrl(url());
 
-        //ensure this class won't think we have a map still
-        m_tree  = nullptr;
+        // ensure this class won't think we have a map still
+        m_tree = nullptr;
         m_focus = nullptr;
 
         delete m_rootSegment;
         m_rootSegment = nullptr;
 
-        //FIXME move this disablement thing no?
-        //      it is confusing in other areas, like the whole createFromCache() thing
+        // FIXME move this disablement thing no?
+        //       it is confusing in other areas, like the whole createFromCache() thing
         m_map.invalidate();
         update();
 
-        //tell rest of Filelight
+        // tell rest of Filelight
         Q_EMIT invalidated(invalidatedUrl);
     }
 }
 
-void
-RadialMap::Widget::create(const Folder *tree)
+void RadialMap::Widget::create(const Folder *tree)
 {
-    //it is not the responsibility of create() to invalidate first
-    //skip invalidation at your own risk
+    // it is not the responsibility of create() to invalidate first
+    // skip invalidation at your own risk
 
-    //FIXME make it the responsibility of create to invalidate first
+    // FIXME make it the responsibility of create to invalidate first
 
-    if (tree)
-    {
+    if (tree) {
         m_focus = nullptr;
-        //generate the filemap image
+        // generate the filemap image
         m_map.make(tree);
 
-        //this is the inner circle in the center
-        m_rootSegment = new Segment(tree, 0, 16*360);
+        // this is the inner circle in the center
+        m_rootSegment = new Segment(tree, 0, 16 * 360);
 
         setMouseTracking(true);
     }
 
     m_tree = tree;
 
-    //tell rest of Filelight
+    // tell rest of Filelight
     Q_EMIT folderCreated(tree);
 }
 
-void
-RadialMap::Widget::createFromCache(const Folder *tree)
+void RadialMap::Widget::createFromCache(const Folder *tree)
 {
-    //no scan was necessary, use cached tree, however we MUST still emit invalidate
+    // no scan was necessary, use cached tree, however we MUST still emit invalidate
     invalidate();
     create(tree);
 }
 
-void
-RadialMap::Widget::sendFakeMouseEvent() //slot
+void RadialMap::Widget::sendFakeMouseEvent() // slot
 {
     // If we're not the focused window (or on another desktop), don't pop up our tooltip
     if (!qApp->focusWindow()) {
@@ -130,8 +123,7 @@ RadialMap::Widget::sendFakeMouseEvent() //slot
     update();
 }
 
-void
-RadialMap::Widget::resizeTimeout() //slot
+void RadialMap::Widget::resizeTimeout() // slot
 {
     // the segments are about to erased!
     // this was a horrid bug, and proves the OO programming should be obeyed always!
@@ -141,18 +133,15 @@ RadialMap::Widget::resizeTimeout() //slot
     update();
 }
 
-void
-RadialMap::Widget::refresh(const Dirty filth)
+void RadialMap::Widget::refresh(const Dirty filth)
 {
-    //TODO consider a more direct connection
+    // TODO consider a more direct connection
 
-    if (!m_map.isNull())
-    {
-        switch (filth)
-        {
+    if (!m_map.isNull()) {
+        switch (filth) {
         case Dirty::Layout:
             m_focus = nullptr;
-            m_map.make(m_tree, true); //true means refresh only
+            m_map.make(m_tree, true); // true means refresh only
             break;
 
         case Dirty::AntiAliasing:
@@ -178,11 +167,9 @@ RadialMap::Widget::refresh(const Dirty filth)
     }
 }
 
-void
-RadialMap::Widget::zoomIn() //slot
+void RadialMap::Widget::zoomIn() // slot
 {
-    if (m_map.m_visibleDepth > MIN_RING_DEPTH)
-    {
+    if (m_map.m_visibleDepth > MIN_RING_DEPTH) {
         --m_map.m_visibleDepth;
         m_focus = nullptr;
         m_map.make(m_tree);
@@ -191,8 +178,7 @@ RadialMap::Widget::zoomIn() //slot
     }
 }
 
-void
-RadialMap::Widget::zoomOut() //slot
+void RadialMap::Widget::zoomOut() // slot
 {
     m_focus = nullptr;
     ++m_map.m_visibleDepth;
@@ -202,11 +188,8 @@ RadialMap::Widget::zoomOut() //slot
     update();
 }
 
-
 RadialMap::Segment::~Segment()
 {
     if (isFake())
-        delete m_file; //created by us in Builder::build()
+        delete m_file; // created by us in Builder::build()
 }
-
-

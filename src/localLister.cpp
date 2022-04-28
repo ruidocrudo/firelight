@@ -1,24 +1,24 @@
 /***********************************************************************
-* SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
-* SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
-* SPDX-FileCopyrightText: 2022 Harald Sitter <sitter@kde.org>
-*
-* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-***********************************************************************/
+ * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
+ * SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
+ * SPDX-FileCopyrightText: 2022 Harald Sitter <sitter@kde.org>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ ***********************************************************************/
 
 #include "localLister.h"
 
 #include "Config.h"
 #include "fileTree.h"
-#include "scan.h"
 #include "filelight_debug.h"
+#include "scan.h"
 
-#include <QStorageInfo>
 #include <QElapsedTimer>
-#include <QGuiApplication> //postEvent()
 #include <QFile>
-#include <QThreadPool>
+#include <QGuiApplication> //postEvent()
 #include <QSemaphore>
+#include <QStorageInfo>
+#include <QThreadPool>
 
 #include <dirent.h>
 #include <sys/stat.h>
@@ -35,17 +35,19 @@ QStringList LocalLister::s_remoteMounts;
 QStringList LocalLister::s_localMounts;
 
 LocalLister::LocalLister(const QString &path, QList<Folder *> *cachedTrees, ScanManager *parent)
-        : QThread()
-        , m_path(path)
-        , m_trees(cachedTrees)
-        , m_parent(parent)
+    : QThread()
+    , m_path(path)
+    , m_trees(cachedTrees)
+    , m_parent(parent)
 {
-    //add empty directories for any mount points that are in the path
-    //TODO empty directories is not ideal as adds to fileCount incorrectly
+    // add empty directories for any mount points that are in the path
+    // TODO empty directories is not ideal as adds to fileCount incorrectly
 
     QStringList list(Config::skipList);
-    if (!Config::scanAcrossMounts) list += s_localMounts;
-    if (!Config::scanRemoteMounts) list += s_remoteMounts;
+    if (!Config::scanAcrossMounts)
+        list += s_localMounts;
+    if (!Config::scanRemoteMounts)
+        list += s_remoteMounts;
 
     for (const QString &ignorePath : std::as_const(list)) {
         if (ignorePath.startsWith(path)) {
@@ -58,21 +60,20 @@ LocalLister::LocalLister(const QString &path, QList<Folder *> *cachedTrees, Scan
     }
 }
 
-void
-LocalLister::run()
+void LocalLister::run()
 {
     QElapsedTimer timer;
     timer.start();
-    //recursively scan the requested path
+    // recursively scan the requested path
     const QByteArray path = QFile::encodeName(m_path);
     Folder *tree = scan(path, path);
-    qCDebug(FILELIGHT_LOG) << "Scan completed in" << (timer.elapsed()/1000);
+    qCDebug(FILELIGHT_LOG) << "Scan completed in" << (timer.elapsed() / 1000);
 
-    //delete the list of trees useful for this scan,
-    //in a successful scan the contents would now be transferred to 'tree'
+    // delete the list of trees useful for this scan,
+    // in a successful scan the contents would now be transferred to 'tree'
     delete m_trees;
 
-    if (m_parent->m_abort) //scan was cancelled
+    if (m_parent->m_abort) // scan was cancelled
     {
         qCDebug(FILELIGHT_LOG) << "Scan successfully aborted";
         delete tree;
@@ -87,14 +88,14 @@ LocalLister::run()
 #define S_BLKSIZE 512
 #endif
 
-
 #include <errno.h>
-static void
-outputError(const QByteArray &path)
+static void outputError(const QByteArray &path)
 {
-    ///show error message that stat or opendir may give
+    /// show error message that stat or opendir may give
 
-#define out(s) qWarning() << s ": " << path; break
+#define out(s)                                                                                                                                                 \
+    qWarning() << s ": " << path;                                                                                                                              \
+    break
 
     switch (errno) {
     case EACCES:
@@ -114,7 +115,7 @@ outputError(const QByteArray &path)
     case EFAULT:
         out("Bad address");
 #ifndef Q_OS_WIN
-    case ELOOP: //NOTE shouldn't ever happen
+    case ELOOP: // NOTE shouldn't ever happen
         out("Too many symbolic links encountered while traversing the path");
 #endif
     case ENAMETOOLONG:
@@ -124,8 +125,7 @@ outputError(const QByteArray &path)
 #undef out
 }
 
-Folder*
-LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
+Folder *LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
 {
     Folder *cwd = new Folder(dirname.constData());
     DIR *dir = opendir(path.constData());
@@ -139,10 +139,8 @@ LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
 
     struct stat statbuf;
     dirent *ent;
-    while ((ent = readdir(dir)))
-    {
-        if (m_parent->m_abort)
-        {
+    while ((ent = readdir(dir))) {
+        if (m_parent->m_abort) {
             closedir(dir);
             return cwd;
         }
@@ -155,7 +153,7 @@ LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
         // and thus copies only first NAME_MAX + 1 chars.
         // Actually, while it's not fully POSIX-compatible, current behaviour may return d_name longer than NAME_MAX.
         // Make full copy of this string.
-        QByteArray new_path = path + static_cast<const char*>(ent->d_name);
+        QByteArray new_path = path + static_cast<const char *>(ent->d_name);
 
         // get file information. Split this per-OS. File attributes on windows/ntfs are special and not properly
         // represented through its _stat-like API.
@@ -164,9 +162,7 @@ LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
         // https://docs.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfileattributesexa
         FILE_BASIC_INFO basicInfo;
         WIN32_FILE_ATTRIBUTE_DATA fileAttributeData;
-        BOOL result =
-            GetFileAttributesExA(new_path.constData(), GetFileExInfoStandard,
-                                 (LPVOID)&fileAttributeData);
+        BOOL result = GetFileAttributesExA(new_path.constData(), GetFileExInfoStandard, (LPVOID)&fileAttributeData);
         if (result == 0) {
             qWarning() << "failed to get attributes for" << new_path;
             continue;
@@ -187,13 +183,10 @@ LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
             continue;
         }
 
-        const bool isSkipable = S_ISLNK(statbuf.st_mode) ||
-                S_ISCHR(statbuf.st_mode) ||
-                S_ISBLK(statbuf.st_mode) ||
-                S_ISFIFO(statbuf.st_mode)||
-                S_ISSOCK(statbuf.st_mode);
+        const bool isSkipable =
+            S_ISLNK(statbuf.st_mode) || S_ISCHR(statbuf.st_mode) || S_ISBLK(statbuf.st_mode) || S_ISFIFO(statbuf.st_mode) || S_ISSOCK(statbuf.st_mode);
         const bool isDir = S_ISDIR(statbuf.st_mode);
-        const bool isFile =S_ISREG(statbuf.st_mode);
+        const bool isFile = S_ISREG(statbuf.st_mode);
         const auto size = statbuf.st_blocks * S_BLKSIZE;
 #endif
 
@@ -209,13 +202,11 @@ LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
             const QByteArray new_dirname = QByteArray(ent->d_name) + QByteArrayLiteral("/");
             new_path += '/';
 
-            //check to see if we've scanned this section already
+            // check to see if we've scanned this section already
 
             QMutexLocker lock(&m_treeMutex);
-            for (Folder *folder : *m_trees)
-            {
-                if (new_path == folder->name8Bit())
-                {
+            for (Folder *folder : *m_trees) {
+                if (new_path == folder->name8Bit()) {
                     qCDebug(FILELIGHT_LOG) << "Tree pre-completed: " << folder->decodedName();
                     d = folder;
                     m_trees->removeAll(folder);
@@ -225,7 +216,7 @@ LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
             }
             lock.unlock();
 
-            if (!d) { //then scan
+            if (!d) { // then scan
                 subDirectories.append({new_path, new_dirname});
             }
         }
@@ -238,9 +229,9 @@ LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
     // Scan all subdirectories, either in separate threads or immediately,
     // depending on how many free threads there are in the threadpool.
     // Yes, it isn't optimal, but it's better than nothing and pretty simple.
-    QVector<Folder*> returnedCwds(subDirectories.count());
+    QVector<Folder *> returnedCwds(subDirectories.count());
     QSemaphore semaphore;
-    for (int i=0; i<subDirectories.count(); i++) {
+    for (int i = 0; i < subDirectories.count(); i++) {
         std::function<void()> scanSubdir = [this, i, &subDirectories, &semaphore, &returnedCwds]() {
             returnedCwds[i] = scan(subDirectories[i].first, subDirectories[i].second);
             semaphore.release(1);
@@ -251,12 +242,14 @@ LocalLister::scan(const QByteArray &path, const QByteArray &dirname)
     }
     semaphore.acquire(subDirectories.count());
     for (Folder *d : std::as_const(returnedCwds)) {
-        if (d) { //then scan was successful
+        if (d) { // then scan was successful
             cwd->append(d);
         }
     }
 
-    std::sort(cwd->files.begin(), cwd->files.end(), [](File *a, File*b) { return a->size() > b->size(); });
+    std::sort(cwd->files.begin(), cwd->files.end(), [](File *a, File *b) {
+        return a->size() > b->size();
+    });
 
     return cwd;
 }
@@ -284,4 +277,4 @@ void LocalLister::readMounts()
     qCDebug(FILELIGHT_LOG) << "Found the following local filesystems: " << s_localMounts;
 }
 
-}//namespace Filelight
+} // namespace Filelight

@@ -1,25 +1,25 @@
 /***********************************************************************
-* SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
-* SPDX-FileCopyrightText: 2008-2014 Martin Sandsmark <martin.sandsmark@kde.org>
-*
-* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-***********************************************************************/
+ * SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
+ * SPDX-FileCopyrightText: 2008-2014 Martin Sandsmark <martin.sandsmark@kde.org>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ ***********************************************************************/
 
 #include "define.h"
 #include "mainWindow.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
-#include <QUrl>
 #include <QDir>
+#include <QUrl>
 
 #include <KAboutData>
 #include <KLocalizedString>
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 #include <Kdelibs4ConfigMigrator>
 #endif
-#include <KSharedConfig>
 #include <KConfigGroup>
+#include <KSharedConfig>
 
 int main(int argc, char *argv[])
 {
@@ -49,24 +49,22 @@ int main(int argc, char *argv[])
 
     using Filelight::MainWindow;
 
-    KAboutData about(
-        QStringLiteral(APP_NAME),
-        i18n(APP_PRETTYNAME),
-        QStringLiteral(APP_VERSION),
-        i18n("Graphical disk-usage information"),
-        KAboutLicense::GPL,
-        i18n("(C) 2006 Max Howell\n"
-             "(C) 2008-2014 Martin Sandsmark"),
-        QString(),
-        QStringLiteral("https://utils.kde.org/projects/filelight")
-    );
+    KAboutData about(QStringLiteral(APP_NAME),
+                     i18n(APP_PRETTYNAME),
+                     QStringLiteral(APP_VERSION),
+                     i18n("Graphical disk-usage information"),
+                     KAboutLicense::GPL,
+                     i18n("(C) 2006 Max Howell\n"
+                          "(C) 2008-2014 Martin Sandsmark"),
+                     QString(),
+                     QStringLiteral("https://utils.kde.org/projects/filelight"));
     about.addAuthor(i18n("Martin Sandsmark"), i18n("Maintainer"), QStringLiteral("martin.sandsmark@kde.org"), QStringLiteral("https://iskrembilen.com/"));
-    about.addAuthor(i18n("Max Howell"),       i18n("Original author"), QStringLiteral("max.howell@methylblue.com"), QStringLiteral("https://www.methylblue.com/"));
-    about.addCredit(i18n("Lukas Appelhans"),  i18n("Help and support"));
-    about.addCredit(i18n("Steffen Gerlach"),  i18n("Inspiration"), QString(), QStringLiteral("http://www.steffengerlach.de/"));
-    about.addCredit(i18n("Mike Diehl"),       i18n("Original documentation"));
-    about.addCredit(i18n("Sune Vuorela"),     i18n("Icon"));
-    about.addCredit(i18n("Nuno Pinheiro"),    i18n("Icon"));
+    about.addAuthor(i18n("Max Howell"), i18n("Original author"), QStringLiteral("max.howell@methylblue.com"), QStringLiteral("https://www.methylblue.com/"));
+    about.addCredit(i18n("Lukas Appelhans"), i18n("Help and support"));
+    about.addCredit(i18n("Steffen Gerlach"), i18n("Inspiration"), QString(), QStringLiteral("http://www.steffengerlach.de/"));
+    about.addCredit(i18n("Mike Diehl"), i18n("Original documentation"));
+    about.addCredit(i18n("Sune Vuorela"), i18n("Icon"));
+    about.addCredit(i18n("Nuno Pinheiro"), i18n("Icon"));
 
     KAboutData::setApplicationData(about);
     app.setOrganizationName(QStringLiteral("KDE"));
@@ -87,8 +85,8 @@ int main(int argc, char *argv[])
         }
 
         mw->show();
-    }
-    else kRestoreMainWindows<MainWindow>();
+    } else
+        kRestoreMainWindows<MainWindow>();
 
     return app.exec();
 }

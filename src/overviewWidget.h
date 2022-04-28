@@ -7,7 +7,8 @@
 
 class KActionCollection;
 
-namespace Filelight {
+namespace Filelight
+{
 
 class OverviewWidget : public QWidget
 {
