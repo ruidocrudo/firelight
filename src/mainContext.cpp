@@ -265,6 +265,11 @@ void MainContext::addHistoryAction(QObject *action)
     Q_EMIT historyActionsChanged();
 }
 
+bool MainContext::load(const QString &path)
+{
+    return m_manager->loadScan(path);
+}
+
 } // namespace Filelight
 
 #include "mainContext.moc"

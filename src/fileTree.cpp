@@ -43,7 +43,7 @@ QUrl File::url(const Folder *root) const
     return QUrl::fromUserInput(path, QString(), QUrl::AssumeLocalFile);
 }
 
-Folder *loadFromFile(const QString &filePath)
+Folder *Folder::loadFromFile(const QString &filePath)
 {
     QFile in(filePath);
     if (!in.open(QIODevice::ReadOnly)) {

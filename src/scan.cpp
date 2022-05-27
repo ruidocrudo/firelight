@@ -307,4 +307,15 @@ void ScanManager::foundCached(Folder *tree)
     QGuiApplication::restoreOverrideCursor();
 }
 
+bool ScanManager::loadScan(const QString &path)
+{
+    Folder *root = Folder::loadFromFile(path);
+    if (root) {
+        cacheTree(root);
+        return true;
+    }
+
+    return false;
+}
+
 }

@@ -47,6 +47,8 @@ public:
     void addHistoryAction(QObject *action);
     Q_SLOT void scan(const QUrl &u);
 
+    bool load(const QString &results);
+
 Q_SIGNALS:
     void canceled(const QString &);
     void canvasIsDirty(Dirty filth);
