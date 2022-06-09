@@ -21,6 +21,7 @@ namespace Filelight
 {
 
 class LocalLister;
+class RemoteLister;
 
 class ScanManager : public QObject
 {
@@ -70,6 +71,7 @@ private:
     QMutex m_mutex;
     LocalLister *m_thread;
     QList<Folder *> m_cache;
+    RemoteLister *m_remoteLister = nullptr;
 };
 }
 
