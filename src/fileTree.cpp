@@ -17,7 +17,7 @@ QString File::displayName() const
     return url().isLocalFile() ? QDir::toNativeSeparators(decodedName) : decodedName;
 }
 
-QString File::displayPath(const Folder *root) const
+QString File::displayPath(const std::shared_ptr<Folder> &root) const
 {
     // Use QUrl to sanitize the path for display and then run it through
     // QDir to make sure we use native path separators.
@@ -26,15 +26,13 @@ QString File::displayPath(const Folder *root) const
     return url.isLocalFile() ? QDir::toNativeSeparators(cleanPath) : cleanPath;
 }
 
-QUrl File::url(const Folder *root) const
+QUrl File::url(const std::shared_ptr<Folder> &root) const
 {
     QString path;
 
-    if (root == this) {
-        root = nullptr; // prevent returning empty string when there is something we could return
-    }
-
-    for (const File *d = this; d != root && d; d = d->parent()) {
+    // prevent returning empty string when there is something we could return
+    const auto rootPtr = root.get() != this ? root.get() : nullptr;
+    for (const File *d = this; d != rootPtr && d; d = d->parent()) {
         path.prepend(QString::fromUtf8(d->name8Bit()));
     }
 
