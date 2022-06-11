@@ -28,7 +28,6 @@ target_link_libraries(filelightInternal
 
 add_executable(filelight)
 target_sources(filelight PRIVATE
-    radialMap/item.cpp
     radialMap/map.cpp
     radialMap/radialMap.cpp
     scan.cpp
