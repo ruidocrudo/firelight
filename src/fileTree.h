@@ -13,10 +13,15 @@
 #include <KFormat>
 
 #include <QByteArray>
+#include <QDebug>
 
 using FileSize = quint64;
 
 class Folder;
+namespace RadialMap
+{
+class Segment;
+} // namespace RadialMap
 
 class File
 {
@@ -34,6 +39,17 @@ public:
     File &operator=(const File &) = default;
     File(File &&) = default;
     File &operator=(File &&) = default;
+
+    QString segment() const
+    {
+        return m_segment;
+    }
+
+    void setSegment(const QString &segment)
+    {
+        Q_ASSERT(m_segment.isEmpty() || segment.isEmpty());
+        m_segment = segment;
+    }
 
     Folder *parent() const
     {
@@ -58,14 +74,14 @@ public:
      * Human readable name (including native separators where applicable).
      * Only use for display.
      */
-    QString displayName() const;
+    Q_INVOKABLE QString displayName() const;
 
-    FileSize size() const
+    Q_INVOKABLE FileSize size() const
     {
         return m_size;
     }
 
-    virtual bool isFolder() const
+    Q_INVOKABLE virtual bool isFolder() const
     {
         return false;
     }
@@ -94,6 +110,8 @@ protected:
     Folder *m_parent; // 0 if this is treeRoot; this is a non-owning pointer, the parent owns "us"
     QByteArray m_name; // partial path name (e.g. 'boot/' or 'foo.svg')
     FileSize m_size; // in units of bytes; sum of all children's sizes
+
+    QString m_segment;
 };
 
 class Folder : public File

@@ -10,24 +10,248 @@
 
 #include <KAboutData>
 #include <KActionCollection>
+#include <KIO/DeleteJob>
 #include <KIO/Global> // upUrl
+#include <KIO/OpenUrlJob>
 #include <KLocalizedString>
 #include <KMessageBox> //::start()
+#include <KTerminalLauncherJob>
+#include <KUrlMimeData>
 
+#include <QAbstractListModel>
+#include <QApplication>
+#include <QClipboard>
 #include <QDir>
 #include <QFileDialog>
+#include <QMimeData>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickItem>
 #include <QStandardPaths>
 
 #include "define.h"
 #include "historyAction.h"
-#include "radialMap/item.h"
+#include "radialMap/map.h"
+#include "radialMap/radialMap.h"
 #include "scan.h"
 #include "settingsDialog.h"
 
 namespace Filelight
 {
+
+class FileModel : public QAbstractListModel
+{
+    Q_OBJECT
+    Q_PROPERTY(QUrl url READ url NOTIFY treeChanged /* derives from tree */)
+
+public:
+    Q_SIGNAL void treeChanged();
+    std::shared_ptr<Folder> m_tree;
+
+    void setTree(const std::shared_ptr<Folder> &tree)
+    {
+        beginResetModel();
+        m_tree = tree;
+        Q_EMIT treeChanged();
+        endResetModel();
+    }
+
+    QUrl url() const
+    {
+        if (m_tree) {
+            return m_tree->url();
+        }
+        return {};
+    }
+
+public:
+    enum class Role { HumanReadableSize = Qt::UserRole, IsFolder, URL, Segment };
+    Q_ENUM(Role);
+
+    using QAbstractListModel::QAbstractListModel;
+
+    [[nodiscard]] int rowCount(const QModelIndex &parent) const override
+    {
+        if (!m_tree) {
+            return 0;
+        }
+        return m_tree->files.size();
+    }
+
+    [[nodiscard]] QVariant data(const QModelIndex &index, int intRole) const override
+    {
+        if (!index.isValid() || !m_tree) {
+            return {};
+        }
+        const auto row = index.row();
+        const auto &file = m_tree->files.at(row);
+        switch (intRole) {
+        case Qt::DisplayRole:
+            return file->displayName();
+        }
+
+        switch (static_cast<Role>(intRole)) {
+        case Role::HumanReadableSize:
+            return file->humanReadableSize();
+        case Role::IsFolder:
+            return file->isFolder();
+        case Role::URL:
+            return file->url();
+        case Role::Segment:
+            return file->segment();
+        }
+
+        return {};
+    }
+
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override
+    {
+        static QHash<int, QByteArray> roles;
+        if (!roles.isEmpty()) {
+            return roles;
+        }
+
+        roles = QAbstractListModel::roleNames();
+        const QMetaEnum roleEnum = QMetaEnum::fromType<Role>();
+        for (int i = 0; i < roleEnum.keyCount(); ++i) {
+            const int value = roleEnum.value(i);
+            Q_ASSERT(value != -1);
+            roles[static_cast<int>(value)] = QByteArray("ROLE_") + roleEnum.valueToKey(value);
+        }
+        return roles;
+    }
+};
+
+class ContextMenuContext : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+
+public Q_SLOTS:
+    void openTerminal(RadialMap::Segment *segment)
+    {
+        openTerminal(segment->url());
+    }
+
+    void openTerminal(const QUrl &url)
+    {
+        auto *job = new KTerminalLauncherJob(QString(), this);
+#warning todo
+        // job->setUiDelegate(new KDialogJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, nullptr));
+        job->setWorkingDirectory(url.path());
+        job->start();
+    }
+
+    void doNotScan(RadialMap::Segment *segment)
+    {
+        doNotScan(segment->url());
+    }
+
+    void doNotScan(const QUrl &url)
+    {
+        if (!Config::skipList.contains(url.toLocalFile())) {
+            Config::skipList.append(url.toLocalFile());
+            Config::write();
+        }
+    }
+
+    void copyClipboard(RadialMap::Segment *segment)
+    {
+        copyClipboard(segment->url());
+    }
+
+    void copyClipboard(const QUrl &url)
+    {
+        auto mime = new QMimeData;
+        mime->setUrls({url});
+        KUrlMimeData::exportUrlsToPortal(mime);
+        QApplication::clipboard()->setMimeData(mime, QClipboard::Clipboard);
+    }
+
+    void deleteFile(RadialMap::Segment *segment)
+    {
+        deleteFile(segment->url(), segment->isFolder());
+    }
+
+    void deleteFile(const QUrl &url, bool isFolder)
+    {
+        const QString message = isFolder
+            ? i18n("<qt>The folder at <i>'%1'</i> will be <b>recursively</b> and <b>permanently</b> deleted.</qt>", url.toString())
+            : i18n("<qt><i>'%1'</i> will be <b>permanently</b> deleted.</qt>", url.toString());
+        const int userIntention = KMessageBox::warningContinueCancel(nullptr, message, QString(), KGuiItem(i18n("&Delete"), QStringLiteral("edit-delete")));
+
+        if (userIntention == KMessageBox::Continue) {
+            auto job = KIO::del(url);
+            connect(job, &KJob::finished, this, [url, job] {
+                QApplication::restoreOverrideCursor();
+#warning todo
+#warning segment can be deleted in the meantime... ugh
+                // setEnabled(true);
+                // if (!job->error()) {
+                //     segment->file()->parent()->remove(m_toBeDeleted->file());
+                //     m_toBeDeleted = nullptr;
+                //     m_focus = nullptr;
+                //     m_map.make(m_tree, true);
+                //     Q_EMIT mapChanged();
+                //     update();
+                // } else {
+                //     KMessageBox::error(nullptr, job->errorString(), i18n("Error while deleting"));
+                // }
+            });
+            QApplication::setOverrideCursor(Qt::BusyCursor);
+            // setEnabled(false);
+        }
+    }
+
+    // void deleteJobFinished(KJob *job)
+    // {
+    //     QApplication::restoreOverrideCursor();
+    //     setEnabled(true);
+    //     if (!job->error() && m_toBeDeleted) {
+    //         m_toBeDeleted->file()->parent()->remove(std::dynamic_pointer_cast<Folder>(m_toBeDeleted->file()));
+    //         m_toBeDeleted = nullptr;
+    //         m_focus = nullptr;
+    //         m_map.make(m_tree, true);
+    //         update();
+    //     } else {
+    //         KMessageBox::error(nullptr, job->errorString(), i18n("Error while deleting"));
+    //     }
+    // }
+};
+
+class DropperItem : public QQuickItem
+{
+    Q_OBJECT
+public:
+    explicit DropperItem(QQuickItem *parent = nullptr)
+        : QQuickItem(parent)
+    {
+        setFlag(QQuickItem::ItemAcceptsDrops, true);
+    }
+
+    void dropEvent(QDropEvent *e) final
+    {
+        if (const QList<QUrl> uriList = KUrlMimeData::urlsFromMimeData(e->mimeData()); !uriList.isEmpty()) {
+            Q_EMIT urlsDropped(uriList);
+        }
+    }
+
+    void dragEnterEvent(QDragEnterEvent *e) final
+    {
+        dragMoveEvent(e);
+    }
+
+    void dragMoveEvent(QDragMoveEvent *e) final
+    {
+        if (const QList<QUrl> uriList = KUrlMimeData::urlsFromMimeData(e->mimeData()); !uriList.isEmpty()) {
+            e->acceptProposedAction();
+        }
+    }
+
+Q_SIGNALS:
+    void urlsDropped(const QList<QUrl> &urls);
+};
 
 class About : public QObject
 {
@@ -60,10 +284,34 @@ MainContext::MainContext(QObject *parent)
 
     auto about = new About(this);
     qRegisterMetaType<size_t>("size_t");
-    qmlRegisterType<RadialMap::Item>("org.kde.filelight", 1, 0, "RadialMapItem");
+    qmlRegisterType<DropperItem>("org.kde.filelight", 1, 0, "DropperItem");
     qmlRegisterSingletonInstance("org.kde.filelight", 1, 0, "About", about);
     qmlRegisterSingletonInstance("org.kde.filelight", 1, 0, "ScanManager", m_manager);
     qmlRegisterSingletonInstance("org.kde.filelight", 1, 0, "MainContext", this);
+    auto fileModel = new FileModel(this);
+    qmlRegisterSingletonInstance("org.kde.filelight", 1, 0, "FileModel", fileModel);
+    connect(m_manager, &ScanManager::completed, fileModel, [fileModel](const std::shared_ptr<Folder> &tree) {
+        if (tree) {
+            fileModel->setTree(tree);
+        }
+    });
+    auto contextMenuContext = new ContextMenuContext(this);
+    qmlRegisterSingletonInstance("org.kde.filelight", 1, 0, "ContextMenuContext", contextMenuContext);
+
+    // Do not initialize the map too early. It causes crashes on exit. Unclear why, probably a lifetime problem deep inside the retrofitted map. May be fixable
+    // with enough brain juice.
+    qmlRegisterSingletonType<RadialMap::Map>("org.kde.filelight", 1, 0, "RadialMap", [](QQmlEngine *engine, QJSEngine *scriptEngine) -> QObject * {
+        Q_UNUSED(engine)
+        Q_UNUSED(scriptEngine)
+        QQmlEngine::setObjectOwnership(RadialMap::Map::instance(), QQmlEngine::CppOwnership);
+        return RadialMap::Map::instance();
+    });
+
+    connect(m_manager, &ScanManager::completed, RadialMap::Map::instance(), [](const auto &tree) {
+        if (tree) {
+            RadialMap::Map::instance()->make(tree);
+        }
+    });
 
     engine->setInitialProperties({
         {QStringLiteral("inSandbox"),
@@ -268,16 +516,6 @@ void MainContext::addHistoryAction(QObject *action)
     Q_EMIT historyActionsChanged();
 }
 
-void MainContext::connectMapItem(QObject *mapItem) const
-{ // we transfer shared_ptrs around, let's not do it via qml, we can't check if it is nullptr there
-    auto item = qobject_cast<RadialMap::Item *>(mapItem);
-    Q_ASSERT(item);
-    connect(m_manager, &ScanManager::completed, item, [item](const auto &tree) {
-        if (tree) {
-            item->create(tree);
-        }
-    });
-}
 } // namespace Filelight
 
 #include "mainContext.moc"
