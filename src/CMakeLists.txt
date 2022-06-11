@@ -9,7 +9,7 @@ ecm_setup_version(${PROJECT_VERSION}
     VARIABLE_PREFIX FILELIGHT
     VERSION_HEADER version.h)
 
-add_library(filelightInternal STATIC fileTree.cpp directoryIterator.cpp)
+add_library(filelightInternal STATIC fileTree.cpp directoryIterator.cpp fileCleaner.cpp)
 if (WIN32)
     target_sources(filelightInternal PRIVATE windowsWalker.cpp)
 else()
