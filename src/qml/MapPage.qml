@@ -6,6 +6,7 @@ import QtQuick.Layouts 1.15
 import QtQuick.Controls 2.15 as QQC2
 import org.kde.kirigami 2.19 as Kirigami
 import org.kde.kcoreaddons 1.0 as KCoreAddons
+import QtQuick.Shapes 1.15
 
 import org.kde.filelight 1.0
 
@@ -80,35 +81,319 @@ Kirigami.Page {
         aboutAction
     ])
 
+    // TODO make this into separate menus depending on isFolder
+    // TODO pass over all i18n and make them i18nc
+    QQC2.Menu {
+        id: contextMenu
+        property var segment: undefined
+        title: segment.displayName()
+
+        QQC2.MenuItem {
+            action: Kirigami.Action {
+                iconName: "document-open"
+                text: i18nc("Open file or directory from context menu", "Open")
+            }
+            onTriggered: Qt.openUrlExternally(contextMenu.segment.url())
+        }
+        QQC2.MenuItem {
+            visible: segment.isFolder() && segment.url().toString().startsWith("file:")
+            action: Kirigami.Action {
+                iconName: "utilities-terminal"
+                text: i18n("Open Terminal Here")
+                onTriggered: ContextMenuContext.openTerminal(contextMenu.segment)
+            }
+        }
+        QQC2.MenuSeparator { }
+        QQC2.MenuItem {
+            visible: segment.isFolder()
+            action: Kirigami.Action {
+                iconName: "zoom-in"
+                text: i18n("Center Map Here")
+                onTriggered: {
+                    appWindow.updateURL(contextMenu.segment.url())
+                    mapItem.createFromCacheObject(contextMenu.segment)
+                }
+            }
+        }
+        QQC2.MenuSeparator { }
+        QQC2.MenuItem {
+            visible: segment.isFolder()
+            action: Kirigami.Action {
+                iconName: "list-remove"
+                text: i18n("Add to Do Not Scan List")
+                onTriggered: ContextMenuContext.doNotScan(contextMenu.segment)
+            }
+        }
+        QQC2.MenuItem {
+            visible: segment.isFolder()
+            action: Kirigami.Action {
+                iconName: "view-refresh"
+                text: i18n("Rescan")
+                onTriggered: MainContext.rescanSingleDir(contextMenu.segment.url())
+            }
+        }
+        QQC2.MenuSeparator { }
+        QQC2.MenuItem {
+            action: Kirigami.Action {
+                iconName: "edit-copy"
+                text: i18n("Copy to clipboard")
+                onTriggered: ContextMenuContext.copyClipboard(contextMenu.segment)
+            }
+        }
+        QQC2.MenuItem {
+            action: Kirigami.Action {
+                iconName: "edit-delete"
+                text: i18n("Delete")
+                onTriggered: ContextMenuContext.deleteFile(contextMenu.segment)
+            }
+        }
+    }
+
+    property var mouseyX: -1
+    property var mouseyY: -1
+    property var hoveredSegment: undefined
+    property bool hoveringListItem: false
+
     RowLayout {
         anchors.fill: parent
+        spacing: Kirigami.Units.gridUnit * 2
+        visible: page.state === ""
+
+        QQC2.ScrollView {
+            implicitWidth: Kirigami.Units.gridUnit * 10
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Kirigami.Theme.colorSet: Kirigami.Theme.View
+            Kirigami.Theme.inherit: false
+            Component.onCompleted: background.visible = true
+
+            ListView {
+                clip: true
+                model: visible ? FileModel : undefined
+                Component.onCompleted: currentIndex = -1
+                focus: true
+                activeFocusOnTab: true
+                keyNavigationEnabled: true
+                keyNavigationWraps: true
+                delegate: Kirigami.BasicListItem {
+                    icon: ROLE_IsFolder ? "folder" : "file" // TODO mimetype
+                    text: display
+                    subtitle: ROLE_HumanReadableSize
+                    // FIXME this crashes!
+                    highlighted: {
+                        if (hoveringListItem) {
+                            return containsMouse
+                        }
+                        return (hoveredSegment === ROLE_Segment) || (hoveredSegment === "fake" && ROLE_Segment === "")
+                    }
+                    onContainsMouseChanged: {
+                        if (containsMouse) {
+                            hoveringListItem = true
+                        }
+                    }
+                    onClicked: Qt.openUrlExternally(ROLE_URL)
+                    HoverHandler {
+                        onHoveredChanged: {
+                            hoveredSegment = ROLE_Segment !== "" ? ROLE_Segment : "fake"
+                            console.log("hoveredSegment: %1".arg(hoveredSegment))
+                        }
+                    }
+                }
+            }
+
+        }
+
         RadialMapItem {
             id: mapItem
-            visible: page.state === ""
+            // TODO hello visible!
+            visible: false
+            implicitWidth: 250
+            implicitHeight: implicitWidth
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: Kirigami.Units.gridUnit
             Layout.minimumWidth: Kirigami.Units.gridUnit
+        }
 
-            onFolderCreated: {
-                appWindow.completed()
-                appWindow.mapChanged()
-                appWindow.status = ""
-            }
-            onActivated: (url) => {
-                appWindow.updateURL(url)
-            }
-            onGiveMeTreeFor: (url) => {
-                appWindow.updateURL(url)
-                appWindow.openURL(url)
-            }
-            onRescanRequested: (url) => {
-                appWindow.rescanSingleDir(url)
+        Item {
+            id: shapeItem
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: Kirigami.Units.gridUnit * 10
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 10
+            antialiasing: true
+            layer.enabled: true
+            layer.samples: 4
+
+            property var zOrderedShapes: []
+
+            function objectToArray(object) {
+                let newArray = [];
+                for (let i in object) {
+                    newArray.push(object[i]);
+                }
+                return newArray;
             }
 
-            onMouseHover: (path) => {
-                appWindow.status = path
+            onChildrenChanged: {
+                let children = objectToArray(shapeItem.children)
+                children = children.filter(child => child instanceof Shape);
+                children.sort((a, b) => b.z - a.z); // sort by level so the higher level object (the visible one) outscores ones it paints over
+                zOrderedShapes = children
             }
+
+            Instantiator {
+                id: instantiator
+                model: shapeItem.visible ? RadialMap.signature : undefined
+                active: true
+                asynchronous: true // arguable
+
+                Instantiator {
+                    // FIXME weird
+                    Component.onCompleted: idx = index // lock index by breaking the binding
+                    property var idx: index
+                    readonly property var signatureRadius: {
+                        if (shapeItem.width > shapeItem.height) {
+                            return shapeItem.height / 2 / (instantiator.model.length + 1)
+                        }
+                        return shapeItem.width / 2 / (instantiator.model.length + 1)
+                    }
+                    readonly property var shapeRadius: signatureRadius * (idx + 2)
+
+                    active: true
+                    model: modelData
+                    onObjectAdded: shapeItem.children.push(object)
+
+                    delegate: SegmentShape {
+                        // Qt doc: Note: model, index, and modelData roles are not accessible if the delegate contains required properties, unless it has also required properties with matching names.
+                        required property var modelData
+
+                        z: (instantiator.model.length - idx) // reverse order such that more central levels are above. this gives us segment appearance without having to actually paint segments (instead we stack full cicles)
+                        segment: modelData
+                        item: shapeItem
+                        radius: shapeRadius
+                        startAngle: -(modelData.start() / 16)
+                        sweepAngle: -(modelData.length() / 16)
+                        tooltipText: segment.displayName()
+                        showTooltip: hoveredSegment === segment.uuid || (segment.fake && hoveredSegment === "fake")
+                        strokeColor: "white" // TODO
+                        fillColor: showTooltip ? Qt.darker(segment.color) : segment.color
+                    }
+                }
+            }
+
+            SegmentShape {
+                z: 500 // on top of everything, arbitrary high number of shapes
+                segment: null
+                segmentUuid: "root"
+                item: shapeItem
+                radius: {
+                    if (shapeItem.width > shapeItem.height) {
+                        return shapeItem.height / 2 / (instantiator.model.length + 1)
+                    }
+                    return shapeItem.width / 2 / (instantiator.model.length + 1)
+                }
+                startAngle: 0
+                sweepAngle: 360
+                tooltipText: "123123"
+                showTooltip: hoveredSegment === segmentUuid
+
+                strokeColor: Kirigami.Theme.viewBackgroundColor
+                fillColor: Kirigami.Theme.viewBackgroundColor
+            }
+
+            QQC2.Label {
+                id: centerLabel
+                z: 501
+                text: RadialMap.overallSize
+                color: Kirigami.Theme.viewTextColor
+                horizontalAlignment: Text.AlignHCenter
+                width: parent.width
+                height: parent.height
+                // FIXME constrain size inside center circle
+            }
+        }
+    }
+
+    MouseArea {
+        x: shapeItem.x
+        y: shapeItem.y
+        z: 502
+        width: shapeItem.width
+        height: shapeItem.height
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+        function findTarget(mouse) {
+            let children = shapeItem.zOrderedShapes
+            for (var i in children) {
+                const child = children[i]
+                if (child === centerLabel) {
+                    continue // not part of the shape objects
+                }
+                const contains = child.contains(Qt.point(mouse.x, mouse.y))
+                if (contains) {
+                    return child
+                }
+            }
+            return null
+        }
+
+        onPositionChanged: (mouse) => {
+            mouse.accepted = false
+            const child = findTarget(mouse)
+            if (child !== null) {
+                hoveringListItem = false
+                mouseyX = mouse.x + 4 // FIXME out of the way of the mouse so we can receive clicks
+                mouseyY = mouse.y + 4 // FIXME
+                if (child.segmentUuid === undefined) {
+                    hoveredSegment = "root"
+                } else {
+                    hoveredSegment = child.segmentUuid
+                }
+            } else {
+                mouse.accepted = false
+            }
+        }
+
+        onClicked: {
+            console.log("clicky")
+            const child = findTarget(mouse)
+            if (mouse.button === Qt.LeftButton) {
+                console.log("OPEN")
+                console.log(child.url)
+                if (!child.segment.isFolder()) {
+                    Qt.openUrlExternally(child.url)
+                    return
+                }
+                MainContext.updateURL(child.url)
+                MainContext.openUrl(child.url)
+            } else if (mouse.button === Qt.RightButton) {
+                console.log("click %1".arg(child))
+                contextMenu.segment = child.segment
+                contextMenu.popup()
+            }
+        }
+        onPressAndHold: {
+            if (mouse.source === Qt.MouseEventNotSynthesized) {
+                const child = findTarget(mouse)
+                contextMenu.segment = child.segment
+                contextMenu.popup()
+            }
+        }
+    }
+
+    DropperItem {
+        x: shapeItem.x
+        y: shapeItem.y
+        z: 503
+        width: shapeItem.width
+        height: shapeItem.height
+        onUrlsDropped: function(urls) {
+            const url = urls[0]
+            appWindow.updateURL(url)
+            appWindow.openURL(url)
         }
     }
 
@@ -118,7 +403,7 @@ Kirigami.Page {
         anchors.centerIn: parent
 
         Timer {
-            interval: 16 // = 60 fps because supposedly Qt hardcodes it all over the place
+            interval: 16 // = 60 fps because supposedly Qt hardcodes it all over the place (this claim is very old and it's unclear if still true)
             running: parent.visible
             repeat: true
             onTriggered: {
@@ -141,7 +426,6 @@ Kirigami.Page {
         onAboutToEmptyCache: mapItem.invalidate()
     }
 
-
     Connections {
         target: MainContext
         onCanvasIsDirty: (filth) => {
@@ -161,7 +445,8 @@ Kirigami.Page {
         },
         State {
             name: "noData"
-            when: !mapItem.valid
+            // FIXME this toggles too soon causing incomplete shapes to show wtf - but only when instaniatior is no async
+            when: !RadialMap.valid
         },
         State {
             name: "" // default state

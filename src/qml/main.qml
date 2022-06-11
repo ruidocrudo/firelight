@@ -16,7 +16,6 @@ Kirigami.ApplicationWindow {
     required property bool inSandbox
 
     property string status
-    property int numberOfFiles
     property var mapItem: null
     property var mapPage: null
 
@@ -91,9 +90,9 @@ Kirigami.ApplicationWindow {
                 elide: Text.ElideLeft
             }
             QQC2.Label {
-                text: (appWindow.numberOfFiles == 0) ?
+                text: (RadialMap.numberOfChildren == 0) ?
                         i18nc("@info:status", "No files.") :
-                        i18ncp("@info:status", "1 file", "%1 files", appWindow.numberOfFiles)
+                        i18ncp("@info:status", "1 file", "%1 files", RadialMap.numberOfChildren)
             }
         }
     }
@@ -142,7 +141,6 @@ Kirigami.ApplicationWindow {
 
     function mapChanged() {
         title = MainContext.prettyUrl(MainContext.url);
-        numberOfFiles = mapItem.treeChildren
     }
 
     function updateURL(url) {
