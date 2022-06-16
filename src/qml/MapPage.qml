@@ -88,9 +88,9 @@ Kirigami.Page {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            onFolderCreated: (tree) => {
+            onFolderCreated: {
                 appWindow.completed()
-                appWindow.mapChanged(tree)
+                appWindow.mapChanged()
                 appWindow.status = ""
             }
             onActivated: (url) => {
