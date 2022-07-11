@@ -68,15 +68,24 @@ int main(int argc, char *argv[])
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral(APP_NAME)));
 
     QCommandLineParser options;
+    QCommandLineOption loadOption(QStringLiteral("l"), i18n("Load file from standalone scan"), i18n("Scan result file"));
+    options.addOption(loadOption);
+
     options.addPositionalArgument(QStringLiteral("url"), i18n("Path or URL to scan"), i18n("[url]"));
     about.setupCommandLine(&options);
     options.process(app);
     about.processCommandLine(&options);
 
     Filelight::MainContext mainContext;
-    const QStringList args = options.positionalArguments();
-    if (args.count() > 0) {
-        mainContext.scan(QUrl::fromUserInput(args.at(0), QDir::currentPath(), QUrl::AssumeLocalFile));
+    if (options.isSet(loadOption)) {
+        if (!mainContext.load(options.value(loadOption))) {
+            return 1;
+        }
+    } else {
+        const QStringList args = options.positionalArguments();
+        if (args.count() > 0) {
+            mainContext.scan(QUrl::fromUserInput(args.at(0), QDir::currentPath(), QUrl::AssumeLocalFile));
+        }
     }
 
     return app.exec();

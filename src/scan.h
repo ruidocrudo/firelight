@@ -51,6 +51,8 @@ public:
 
     void invalidateCacheFor(const QUrl &url);
 
+    bool loadScan(const QString &path);
+
 public Q_SLOTS:
     bool abort();
     void emptyCache();

@@ -184,6 +184,8 @@ public:
         return f;
     }
 
+    static Folder *loadFromFile(const QString &path);
+
     QList<File *> files;
 
 private:

@@ -10,6 +10,8 @@
 
 #include <QDir>
 #include <QUrl>
+#include <QFile>
+#include <QDebug>
 
 QString File::displayName() const
 {
@@ -39,4 +41,70 @@ QUrl File::url(const Folder *root) const
     }
 
     return QUrl::fromUserInput(path, QString(), QUrl::AssumeLocalFile);
+}
+
+Folder *Folder::loadFromFile(const QString &filePath)
+{
+    QFile in(filePath);
+    if (!in.open(QIODevice::ReadOnly)) {
+        qWarning() << in.fileName() << in.errorString();
+        return nullptr;
+    }
+
+    Folder *root = nullptr;
+    Folder *currentDir = nullptr;
+
+    while (!in.atEnd()) {
+        QByteArray line = in.readLine();
+        line.chop(1); // trim newline
+        if (line.startsWith(">")) {
+            Folder *newDir = new Folder(qstrdup(line.mid(1).constData()));
+            if (!root) {
+                root = newDir;
+            }
+            if (currentDir) {
+                currentDir->append(newDir);
+            }
+            currentDir = newDir;
+            qDebug() << "Enter dir" << line.mid(1);
+            continue;
+        }
+        if (!currentDir) {
+            qWarning() << "Corrupt file, no current dir when parsing non-entering";
+            break;
+        }
+
+        if (line == "<") {
+            qDebug() << "Exit dir";
+            currentDir = currentDir->parent();
+            continue;
+        }
+        int sep1 = line.indexOf('\t');
+        if (sep1 == -1) {
+            qWarning() << "Missing first separator" << line;
+            break;
+        }
+        int sep2 = line.indexOf('\t', sep1+1);
+        if (sep2 == -1) {
+            qWarning() << "Missing second separator" << line;
+            break;
+        }
+        bool ok;
+        qulonglong size = line.mid(0, sep1).toULongLong(&ok);
+        if (!ok) {
+            qWarning() << "Invalid size" << line.mid(0, sep1);
+            break;
+        }
+        qulonglong lastModified = line.mid(sep1 + 1, sep2 - sep1).toULongLong(&ok);
+        if (!ok) {
+            qWarning() << "Invalid lastModified" << line.mid(sep1 + 1, sep2 - sep1);
+            break;
+        }
+        currentDir->append(QByteArray::fromPercentEncoding(line.mid(sep2+1)).constData(), size);
+        //const QString name = QString::fromLocal8Bit(QByteArray::fromPercentEncoding(line.mid(sep2+1)));
+        //qDebug() << size << lastModified << name;
+    }
+
+    return root;
+
 }
