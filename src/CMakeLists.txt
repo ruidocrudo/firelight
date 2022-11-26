@@ -32,13 +32,11 @@ target_sources(filelight PRIVATE
     radialMap/radialMap.cpp
     scan.cpp
     Config.cpp
-    settingsDialog.cpp
     localLister.cpp
     remoteLister.cpp
     historyAction.cpp
     mainContext.cpp
     main.cpp
-    settingsDialog.h
     fileTree.h
     radialMap/map.h
     radialMap/radialMap.h
@@ -65,7 +63,6 @@ set(filelight_ICONS
 )
 ecm_add_app_icon(filelight ICONS
     ${filelight_ICONS})
-ki18n_wrap_ui(filelight dialog.ui)
 
 target_link_libraries(filelight
     KF5::I18n
