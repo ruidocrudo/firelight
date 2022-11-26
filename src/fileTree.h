@@ -28,12 +28,17 @@ class File
     friend class Folder;
 
 public:
-    File(const char *name, FileSize size)
-        : m_parent(nullptr)
+    File(const char *name, FileSize size, Folder *parent)
+        : m_parent(parent)
         , m_name(name)
         , m_size(size)
     {
     }
+    File(const char *name, FileSize size)
+        : File(name, size, nullptr)
+    {
+    }
+
     virtual ~File() = default;
     File(const File &) = default;
     File &operator=(const File &) = default;
@@ -100,13 +105,6 @@ public:
     QUrl url(const std::shared_ptr<Folder> &root = {}) const;
 
 protected:
-    File(const char *name, FileSize size, Folder *parent)
-        : m_parent(parent)
-        , m_name(name)
-        , m_size(size)
-    {
-    }
-
     Folder *m_parent; // 0 if this is treeRoot; this is a non-owning pointer, the parent owns "us"
     QByteArray m_name; // partial path name (e.g. 'boot/' or 'foo.svg')
     FileSize m_size; // in units of bytes; sum of all children's sizes

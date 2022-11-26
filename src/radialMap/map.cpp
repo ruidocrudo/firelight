@@ -213,12 +213,12 @@ bool RadialMap::Map::build(const std::shared_ptr<Folder> &dir, const uint depth,
 
     if ((depth == 0 || Config::showSmallFiles) && hiddenSize >= m_limits[depth] && hiddenFileCount > 0) {
         // append a segment for unrepresented space - a "fake" segment
-        const QString s = i18np("1 file, with an average size of %2",
-                                "%1 files, with an average size of %2",
+        const QString s = i18np("\n%1 file, with an average size of %2",
+                                "\n%1 files, with an average size of %2",
                                 hiddenFileCount,
                                 KFormat().formatByteSize(hiddenSize / hiddenFileCount));
 
-        m_signature[depth].append(new Segment(std::make_shared<File>(s.toUtf8().constData(), hiddenSize), a_start, a_end - a_start, true));
+        m_signature[depth].append(new Segment(std::make_shared<File>(s.toUtf8().constData(), hiddenSize, dir.get()), a_start, a_end - a_start, true));
         Q_EMIT signatureChanged();
     }
 
