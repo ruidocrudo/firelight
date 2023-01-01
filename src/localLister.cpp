@@ -133,7 +133,8 @@ std::shared_ptr<Folder> LocalLister::scan(const QByteArray &path, const QByteArr
             returnedCwds[i] = scan(subDirectories[i].first, subDirectories[i].second);
             semaphore.release(1);
         };
-        if (!QThreadPool::globalInstance()->tryStart(scanSubdir)) {
+        auto *runnable = QRunnable::create(scanSubdir);
+        if (!QThreadPool::globalInstance()->tryStart(runnable)) {
             scanSubdir();
         }
     }
