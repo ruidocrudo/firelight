@@ -79,6 +79,8 @@ private Q_SLOTS:
             QVERIFY(!symlink.isDir);
             QVERIFY(symlink.isFile);
             QVERIFY(!symlink.isSkipable);
+            // We don't know the order, but one should be a duplicate
+            QVERIFY(symlink.isDuplicate || file.isDuplicate);
 #ifdef Q_OS_WINDOWS
             QCOMPARE(symlink.size, 7682);
 #elif defined(Q_OS_FREEBSD)
