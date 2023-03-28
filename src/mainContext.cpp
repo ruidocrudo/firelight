@@ -53,6 +53,11 @@ MainContext::MainContext(QObject *parent)
     Config::instance()->read();
 
     auto engine = new QQmlApplicationEngine(this);
+#ifdef HAVE_STATX
+    engine->rootContext()->setContextProperty(QStringLiteral("HAVE_STATX"), true);
+#else
+    engine->rootContext()->setContextProperty(QStringLiteral("HAVE_STATX"), false);
+#endif
 
     setupActions(engine);
     connect(m_manager, &ScanManager::aborted, m_histories, &HistoryCollection::stop);

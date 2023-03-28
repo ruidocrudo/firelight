@@ -24,6 +24,7 @@ void Config::read()
 
     scanAcrossMounts = config.readEntry("scanAcrossMounts", false);
     scanRemoteMounts = config.readEntry("scanRemoteMounts", false);
+    scanNodump = config.readEntry("scanNodump", true);
     showSmallFiles = config.readEntry("showSmallFiles", false);
     contrast = config.readEntry("contrast", 75);
     scheme = (Filelight::MapScheme)config.readEntry("scheme", 0);
@@ -38,6 +39,7 @@ void Config::write() const
 
     config.writeEntry("scanAcrossMounts", scanAcrossMounts);
     config.writeEntry("scanRemoteMounts", scanRemoteMounts);
+    config.writeEntry("scanNodump", scanNodump);
     config.writeEntry("showSmallFiles", showSmallFiles);
     config.writeEntry("contrast", contrast);
     config.writeEntry("scheme", (int)scheme); // TODO: make the enum belong to a qwidget,

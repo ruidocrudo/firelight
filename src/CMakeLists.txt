@@ -15,6 +15,11 @@ if (HAVE_SINCOS)
     add_definitions(-DHAVE_SINCOS)
 endif()
 
+check_cxx_symbol_exists(statx "sys/stat.h" HAVE_STATX)
+if (HAVE_STATX)
+    add_definitions(-DHAVE_STATX)
+endif()
+
 add_library(filelightInternal STATIC
     fileTree.cpp
     directoryIterator.cpp
