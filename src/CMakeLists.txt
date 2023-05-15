@@ -52,6 +52,7 @@ target_link_libraries(filelightInternal
 )
 
 configure_file(qml/MapPage.qml ${CMAKE_CURRENT_BINARY_DIR}/qml/MapPage.qml)
+configure_file(qml/ActionMenuItem.qml ${CMAKE_CURRENT_BINARY_DIR}/qml/ActionMenuItem.qml)
 configure_file(qml/OverviewPage.qml ${CMAKE_CURRENT_BINARY_DIR}/qml/OverviewPage.qml)
 configure_file(qml/SettingsPageScanning.qml ${CMAKE_CURRENT_BINARY_DIR}/qml/SettingsPageScanning.qml)
 configure_file(qml/main.qml ${CMAKE_CURRENT_BINARY_DIR}/qml/main.qml)
