@@ -4,9 +4,9 @@
 -->
 <RCC>
     <qresource prefix="/ui">
-        <file>main.qml</file>
-        <file>OverviewPage.qml</file>
-        <file>MapPage.qml</file>
+        <file alias="main.qml">@CMAKE_CURRENT_BINARY_DIR@/qml/main.qml</file>
+        <file alias="OverviewPage.qml">@CMAKE_CURRENT_BINARY_DIR@/qml/OverviewPage.qml</file>
+        <file alias="MapPage.qml">@CMAKE_CURRENT_BINARY_DIR@/qml/MapPage.qml</file>
         <file>Action.qml</file>
         <file>AboutPage.qml</file>
         <file>ActionMenuItem.qml</file>
@@ -14,7 +14,7 @@
         <file>SegmentShape.qml</file>
         <file>CenterShape.qml</file>
         <file>SettingsPage.qml</file>
-        <file>SettingsPageScanning.qml</file>
+        <file alias="SettingsPageScanning.qml">@CMAKE_CURRENT_BINARY_DIR@/qml/SettingsPageScanning.qml</file>
         <file>SettingsPageAppearance.qml</file>
     </qresource>
 </RCC>

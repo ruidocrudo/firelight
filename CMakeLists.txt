@@ -72,6 +72,16 @@ ecm_set_disabled_deprecation_versions(QT 5.15.2
     KF 5.101
 )
 
+if(QT_MAJOR_VERSION STREQUAL "6")
+     set(KIRIGAMI_ICON_NAME "icon.name")
+     set(KIRIGAMI_ICON_SOURCE "icon.source")
+     set(KIRIGAMI_PAGE_ACTIONS "actions")
+else()
+    set(KIRIGAMI_ICON_NAME "iconName")
+    set(KIRIGAMI_ICON_SOURCE "icon")
+    set(KIRIGAMI_PAGE_ACTIONS "contextualActions")
+endif()
+
 include_directories(src)
 
 add_subdirectory(src)
