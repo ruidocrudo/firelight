@@ -194,7 +194,7 @@ Kirigami.Page {
                 keyNavigationWraps: true
                 delegate: Kirigami.BasicListItem {
                     @KIRIGAMI_BASICLISTITEM_ICON@: ROLE_IsFolder ? "folder" : "file" // TODO mimetype?
-                    text: display
+                    text: model.display
                     subtitle: ROLE_HumanReadableSize
                     highlighted: {
                         if (hoveringListItem) {
