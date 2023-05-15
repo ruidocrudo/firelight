@@ -61,7 +61,7 @@ Kirigami.Page {
         enabled: page.state === ""
         @KIRIGAMI_ICON_NAME@: "zoom-in"
         text: i18nc("@action", "Zoom In")
-        displayHint: Kirigami.Action.AlwaysHide
+        displayHint: Kirigami.@KIRIGAMI_ACTION_DISPLAYHINT@.AlwaysHide
         onTriggered: RadialMap.zoomIn()
         shortcut: StandardKey.ZoomIn
     }
@@ -71,7 +71,7 @@ Kirigami.Page {
         enabled: page.state === ""
         @KIRIGAMI_ICON_NAME@: "zoom-out"
         text: i18nc("@action", "Zoom Out")
-        displayHint: Kirigami.Action.AlwaysHide
+        displayHint: Kirigami.@KIRIGAMI_ACTION_DISPLAYHINT@.AlwaysHide
         onTriggered: RadialMap.zoomOut()
         shortcut: StandardKey.ZoomOut
     }
