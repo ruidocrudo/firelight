@@ -11,8 +11,8 @@
         <file>AboutPage.qml</file>
         <file alias="ActionMenuItem.qml">@CMAKE_CURRENT_BINARY_DIR@/qml/ActionMenuItem.qml</file>
         <file>GlobalMenu.qml</file>
-        <file>SegmentShape.qml</file>
-        <file>CenterShape.qml</file>
+        <file alias="SegmentShape.qml">@CMAKE_CURRENT_BINARY_DIR@/qml/SegmentShape.qml</file>
+        <file alias="CenterShape.qml">@CMAKE_CURRENT_BINARY_DIR@/qml/CenterShape.qml</file>
         <file>SettingsPage.qml</file>
         <file alias="SettingsPageScanning.qml">@CMAKE_CURRENT_BINARY_DIR@/qml/SettingsPageScanning.qml</file>
         <file>SettingsPageAppearance.qml</file>
