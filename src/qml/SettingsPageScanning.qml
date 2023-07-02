@@ -96,7 +96,7 @@ Kirigami.Page {
         }
         QQC2.CheckBox {
             visible: HAVE_STATX
-            text: i18nc("@checkbox", "Exclude files and folders with nodump flag")
+            text: i18nc("@checkbox", "Don't show files and folders with \"nodump\" flag set")
             checked: !Config.scanNodump
             onToggled: {
                 if (Config.scanNodump === !checked) {
@@ -108,7 +108,7 @@ Kirigami.Page {
         }
         QQC2.Label {
             visible: HAVE_STATX
-            text: i18n("The 'nodump' flag is used by some backup programs to exclude certain files and folders from being backed up. Check this checkbox to not see them in Filelight, either.")
+            text: i18n("The \"nodump\" flag is used by some backup programs to exclude certain files and folders from being backed up. Check this checkbox to not see them in Filelight, either.")
             font: Kirigami.Theme.smallFont
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
