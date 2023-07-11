@@ -104,7 +104,7 @@ std::shared_ptr<Folder> LocalLister::scan(const QByteArray &path, const QByteArr
 
             QMutexLocker lock(&m_treeMutex);
             for (const auto /* hold the folder, we delete it below! */ folder : std::as_const(*m_trees)) {
-                if (new_path == folder->name8Bit()) {
+                if (folder && new_path == folder->name8Bit()) {
                     qCDebug(FILELIGHT_LOG) << "Tree pre-completed: " << folder->decodedName() << folder.get();
                     d = folder;
                     m_trees->removeAll(folder);
