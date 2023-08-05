@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // SPDX-FileCopyrightText: 2022 Harald Sitter <sitter@kde.org>
 
+#include <filesystem>
+
 #include <QDebug>
+#include <QProcess>
 #include <QTest>
 
 #include "directoryIterator.h"
@@ -122,6 +125,26 @@ private Q_SLOTS:
             Q_UNUSED(entry);
             QVERIFY(false);
         }
+    }
+
+    void testSparseFile()
+    {
+        QTemporaryDir tmpdir;
+        QVERIFY(tmpdir.isValid());
+        tmpdir.path();
+
+        // resize_file is "On systems that support sparse files, increasing the file size does not increase the space it occupies on the file system"
+        static constexpr auto theoreticalFileSize = 1024;
+        std::filesystem::resize_file(tmpdir.filePath(QStringLiteral("foo")).toStdString(), theoreticalFileSize);
+
+        bool found = false;
+        for (const auto &entry : DirectoryIterator(tmpdir.path().toUtf8())) {
+            QCOMPARE(entry.name, QByteArrayLiteral("foo"));
+            QCOMPARE(entry.size, 0);
+            QVERIFY(!found); // only one item
+            found = true;
+        }
+        QVERIFY(found);
     }
 };
 
