@@ -113,4 +113,17 @@ void WindowsWalker::updateEntry()
     ulargeInt.HighPart = fileAttributeData.nFileSizeHigh;
     ulargeInt.LowPart = fileAttributeData.nFileSizeLow;
     m_entry.size = ulargeInt.QuadPart;
+    m_entry.size = m_entry.size * sectorCache(new_path);
+}
+
+Int64 WindowsWalker::sectorCache(const std::filesystem::path &path)
+{
+    const auto root = path.root_path();
+    if (m_sectorCache.contains(root)) {
+        return m_sectorCache.value(root);
+    }
+    DWORD lpSectorsPerCluster = 0;
+    DWORD lpBytesPerSector = 0;
+    BOOL result = GetDiskFreeSpaceW(root.c_str(), &lpSectorsPerCluster, &lpBytesPerSector, nullptr, nullptr);
+    return m_sectorCache[root] = lpSectorsPerCluster * lpBytesPerSector;
 }

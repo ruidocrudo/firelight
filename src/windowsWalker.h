@@ -5,6 +5,8 @@
 
 #include <windows.h>
 
+#include <filesystem>
+
 #include <QByteArray>
 
 #include "directoryEntry.h"
@@ -27,8 +29,11 @@ private:
     QString GetLastErrorAsString(DWORD error);
     void updateEntry();
     void close();
+    Int64 sectorCache(const std::filesystem::path &path);
 
     const std::wstring m_pathW;
+
+    QMap<std::filesystem::path, Int64> m_sectorCache;
 
     Q_DISABLE_COPY_MOVE(WindowsWalker); // we hold a pointer, disable sharing
 };
