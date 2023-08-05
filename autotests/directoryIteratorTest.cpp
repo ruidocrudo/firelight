@@ -161,9 +161,7 @@ private Q_SLOTS:
             QVERIFY(proc.waitForFinished());
         }
         for (const auto &entry : DirectoryIterator(tmpdir.path().toUtf8())) {
-            // NOTE: technically it should be 0 but because of a workaround for fuse we treat st_blocks==0 as indicator
-            //   to use st_size instead
-            QCOMPARE(entry.size, 1024);
+            QCOMPARE(entry.size, 0);
         }
 #endif
     }
