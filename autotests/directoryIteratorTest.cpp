@@ -150,9 +150,6 @@ private Q_SLOTS:
                        {QStringLiteral("Sparse"), QStringLiteral("SetRange"), QStringLiteral("foo"), QStringLiteral("0"), QStringLiteral("1000")});
             QVERIFY(proc.waitForFinished());
         }
-        for (const auto &entry : DirectoryIterator(tmpdir.path().toUtf8())) {
-            QCOMPARE(entry.size, 0);
-        }
 #else
         {
             QProcess proc;
@@ -160,12 +157,10 @@ private Q_SLOTS:
             proc.start(QStringLiteral("truncate"), {QStringLiteral("--size=1K"), QStringLiteral("foo")});
             QVERIFY(proc.waitForFinished());
         }
-        for (const auto &entry : DirectoryIterator(tmpdir.path().toUtf8())) {
-            // NOTE: technically it should be 0 but because of a workaround for fuse we treat st_blocks==0 as indicator
-            //   to use st_size instead
-            QCOMPARE(entry.size, 1024);
-        }
 #endif
+        for (const auto &entry : DirectoryIterator(tmpdir.path().toUtf8())) {
+            QCOMPARE(entry.size, 0);
+        }
     }
 };
 
