@@ -158,9 +158,14 @@ private Q_SLOTS:
             QVERIFY(proc.waitForFinished());
         }
 #endif
+        bool found = false;
         for (const auto &entry : DirectoryIterator(tmpdir.path().toUtf8())) {
+            QCOMPARE(entry.name, QByteArrayLiteral("foo"));
             QCOMPARE(entry.size, 0);
+            QVERIFY(!found); // only one item
+            found = true;
         }
+        QVERIFY(found);
     }
 };
 
