@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2022 Harald Sitter <sitter@kde.org>
 
 #include <QDebug>
+#include <QProcess>
 #include <QTest>
 
 #include "directoryIterator.h"
@@ -122,6 +123,49 @@ private Q_SLOTS:
             Q_UNUSED(entry);
             QVERIFY(false);
         }
+    }
+
+    void testSparseFile()
+    {
+        QTemporaryDir tmpdir;
+        QVERIFY(tmpdir.isValid());
+        tmpdir.path();
+#if defined(Q_OS_WINDOWS)
+        {
+            QProcess proc;
+            proc.setWorkingDirectory(tmpdir.path());
+            proc.start(QStringLiteral("fsutil"), {QStringLiteral("File"), QStringLiteral("CreateNew"), QStringLiteral("foo"), QStringLiteral("1000")});
+            QVERIFY(proc.waitForFinished());
+        }
+        {
+            QProcess proc;
+            proc.setWorkingDirectory(tmpdir.path());
+            proc.start(QStringLiteral("fsutil"), {QStringLiteral("Sparse"), QStringLiteral("SetFlag"), QStringLiteral("foo")});
+            QVERIFY(proc.waitForFinished());
+        }
+        {
+            QProcess proc;
+            proc.setWorkingDirectory(tmpdir.path());
+            proc.start(QStringLiteral("fsutil"),
+                       {QStringLiteral("Sparse"), QStringLiteral("SetRange"), QStringLiteral("foo"), QStringLiteral("0"), QStringLiteral("1000")});
+            QVERIFY(proc.waitForFinished());
+        }
+        for (const auto &entry : DirectoryIterator(m_tree.toUtf8())) {
+            QCOMPARE(entry.size, 0);
+        }
+#else
+        {
+            QProcess proc;
+            proc.setWorkingDirectory(tmpdir.path());
+            proc.start(QStringLiteral("truncate"), {QStringLiteral("--size=1K"), QStringLiteral("foo")});
+            QVERIFY(proc.waitForFinished());
+        }
+        for (const auto &entry : DirectoryIterator(m_tree.toUtf8())) {
+            // NOTE: technically it should be 0 but because of a workaround for fuse we treat st_blocks==0 as indicator
+            //   to use st_size instead
+            QCOMPARE(entry.size, 10);
+        }
+#endif
     }
 };
 
