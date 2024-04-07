@@ -421,6 +421,21 @@ Kirigami.Page {
                 minimumPixelSize: 2
                 Component.onCompleted: font.pixelSize = font.pixelSize
             }
+
+            QQC2.Label {
+                id: openUrlWarning
+                visible: !centerShape.visible
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                anchors.centerIn: parent
+                Connections {
+                    target: MainContext
+                    function onOpenUrlFailed(message) { 
+                        openUrlWarning.text = message;
+                        openUrlWarning.visible = true;
+                    }
+                }
+            }
         }
     }
 
