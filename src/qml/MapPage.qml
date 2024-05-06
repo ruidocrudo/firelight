@@ -46,7 +46,7 @@ Kirigami.Page {
 
             QQC2.Button {
                 text: i18nc("@action:button Delete file", "Delete")
-                icon.name: "delete-symbolic"
+                icon.name: "edit-delete-symbolic"
                 onClicked: deleteFileDialog.accept()
                 focus: true
                 QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.AcceptRole
