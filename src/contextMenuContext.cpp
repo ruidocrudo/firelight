@@ -9,7 +9,6 @@
 
 #include <KIO/DeleteJob>
 #include <KLocalizedString>
-#include <KMessageBox>
 #include <KTerminalLauncherJob>
 #include <KUrlMimeData>
 
