@@ -39,6 +39,14 @@ Kirigami.Page {
     }
 
     Kirigami.Action {
+        id: goBackAction
+        enabled: MainContext.canGoBack
+        icon.name: "go-back"
+        text: i18nc("@action", "Back")
+        onTriggered: MainContext.goBack()
+    }
+
+    Kirigami.Action {
         id: goUpAction
         enabled: page.state === ""
         icon.name: "go-up"
@@ -84,7 +92,8 @@ Kirigami.Page {
         shortcut: StandardKey.ZoomOut
     }
 
-    actions: MainContext.historyActions.concat([
+    actions: [
+        goBackAction,
         goUpAction,
         goToOverviewAction,
         rescanAction,
@@ -94,7 +103,7 @@ Kirigami.Page {
         configureAction,
         helpAction,
         aboutAction
-    ])
+    ]
 
     Component {
         id: contextMenuComponent
