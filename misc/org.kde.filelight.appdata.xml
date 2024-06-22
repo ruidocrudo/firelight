@@ -3,6 +3,9 @@
   <id>org.kde.filelight.desktop</id>
   <metadata_license>FSFAP</metadata_license>
   <project_license>GPL-2.0+</project_license>
+  <developer id="org.kde">
+    <name translate="no">KDE</name>
+  </developer>
   <name>Filelight</name>
   <name xml:lang="ar">كشاف الملفات</name>
   <name xml:lang="az">Filelight</name>
@@ -424,6 +427,8 @@
   <url type="bugtracker">https://bugs.kde.org/enter_bug.cgi?format=guided&amp;product=filelight</url>
   <url type="help">https://docs.kde.org/?application=filelight</url>
   <url type="donation">https://www.kde.org/community/donations/?app=filelight&amp;source=appdata</url>
+  <url type="vcs-browser">https://commits.kde.org/filelight</url>
+  <url type="contribute">https://community.kde.org/Get_Involved</url>
   <screenshots>
     <screenshot type="default">
       <image>https://cdn.kde.org/screenshots/filelight/filelight.png</image>
@@ -445,4 +450,8 @@
     <release version="23.08.5" date="2024-02-15"/>
   </releases>
   <content_rating type="oars-1.1"/>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
 </component>
