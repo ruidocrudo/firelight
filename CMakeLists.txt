@@ -49,6 +49,7 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED
     KIO # For part
     I18n
     ColorScheme
+    Crash
 )
 find_package(KF6DocTools) # Optional, not needed on Windows for example.
 
