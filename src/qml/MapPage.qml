@@ -17,6 +17,16 @@ Kirigami.Page {
     property url url: RadialMap.rootUrl
     property QQC2.Menu contextMenu
 
+    function deleteFile(file) {
+        deleteFileDialog.file = file;
+        if (file.isFolder()) {
+            deleteFileDialog.subtitle = i18n("<qt>The folder at <i>'%1'</i> will be <b>recursively</b> and <b>permanently</b> deleted.</qt>", file.url());
+        } else {
+            deleteFileDialog.subtitle = i18n("<qt><i>'%1'</i> will be <b>permanently</b> deleted.</qt>", file.url());
+        }
+        deleteFileDialog.open();
+    }
+
     enabled: !ContextMenuContext.deleting
     topPadding: 0
     leftPadding: 0
@@ -28,6 +38,30 @@ Kirigami.Page {
         function onDeleteFileFailed(reason) {
             showPassiveNotification(reason);
         }
+    }
+
+    Kirigami.PromptDialog {
+        id: deleteFileDialog
+
+        property file file
+
+        title: i18nc("@window:title", "Delete permanently")
+        dialogType: Kirigami.PromptDialog.Warning
+
+        footer: QQC2.DialogButtonBox {
+            standardButtons: Kirigami.Dialog.Cancel
+
+            QQC2.Button {
+                id: deleteButton
+
+                text: i18nc("@action:button Delete file", "Delete")
+                icon.name: "delete-symbolic"
+                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.AcceptRole
+            }
+        }
+
+        onRejected: deleteFileDialog.reject()
+        onAccepted: ContextMenuContext.deleteFile(file)
     }
 
     Kirigami.Action {
@@ -162,7 +196,7 @@ Kirigami.Page {
                 action: Kirigami.Action {
                     icon.name: "edit-delete"
                     text: i18nc("@action delete file or folder", "Delete")
-                    onTriggered: ContextMenuContext.deleteFileFromSegment(contextMenu.segment)
+                    onTriggered: page.deleteFile(contextMenu.segment.wrappedFile())
                 }
             }
         }
@@ -266,7 +300,7 @@ Kirigami.Page {
                             action: Kirigami.Action {
                                 icon.name: "edit-delete"
                                 text: i18nc("@action delete file or folder", "Delete")
-                                onTriggered: ContextMenuContext.deleteFile(FileModel.file(index))
+                                onTriggered: page.deleteFile(FileModel.file(index))
                             }
                         }
                     }
