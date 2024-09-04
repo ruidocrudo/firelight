@@ -33,6 +33,7 @@ Shape {
 
     containsMode: Shape.FillContains
     preferredRendererType: Shape.CurveRenderer
+    // Do not use async https://bugreports.qt.io/browse/QTBUG-128637
 
     ShapeToolTip {
         id: tooltip

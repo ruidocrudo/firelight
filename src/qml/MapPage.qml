@@ -345,7 +345,7 @@ Kirigami.Page {
                 id: instantiator
                 model: shapeItem.visible ? RadialMap.signature : undefined
                 active: true
-                asynchronous: true // arguable
+                // Do not use async https://bugreports.qt.io/browse/QTBUG-128637
 
                 Instantiator {
                     // FIXME weird
