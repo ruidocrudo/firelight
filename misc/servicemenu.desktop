@@ -5,6 +5,6 @@ MimeType=inode/directory;
 X-KDE-MaxNumberOfUrls=1
 
 [Desktop Action filelight]
-Name=Disk Usage Statistics
+Name=View Disk Usage Statistics
 Icon=filelight
 Exec=filelight %u
