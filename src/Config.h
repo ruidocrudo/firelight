@@ -36,6 +36,7 @@ class Config : public QObject
     Q_OBJECT
     Q_PROPERTY(bool scanAcrossMounts MEMBER scanAcrossMounts NOTIFY changed)
     Q_PROPERTY(bool scanRemoteMounts MEMBER scanRemoteMounts NOTIFY changed)
+    Q_PROPERTY(bool scanNodump MEMBER scanNodump NOTIFY changed)
     Q_PROPERTY(bool showSmallFiles MEMBER showSmallFiles NOTIFY changed)
     Q_PROPERTY(uint contrast MEMBER contrast NOTIFY changed)
     Q_PROPERTY(uint defaultRingDepth MEMBER defaultRingDepth NOTIFY changed)
@@ -54,6 +55,7 @@ public:
 
     bool scanAcrossMounts;
     bool scanRemoteMounts;
+    bool scanNodump;
     bool showSmallFiles;
     uint contrast;
     uint defaultRingDepth = 4;

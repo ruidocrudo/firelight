@@ -43,6 +43,11 @@ MainContext::MainContext(QObject *parent)
     Config::instance()->read();
 
     auto engine = new QQmlApplicationEngine(this);
+#ifdef HAVE_STATX
+    engine->rootContext()->setContextProperty(QStringLiteral("HAVE_STATX"), true);
+#else
+    engine->rootContext()->setContextProperty(QStringLiteral("HAVE_STATX"), false);
+#endif
 
 #if KI18N_VERSION < QT_VERSION_CHECK(6, 8, 0)
     static auto l10nContext = new KLocalizedContext(engine);

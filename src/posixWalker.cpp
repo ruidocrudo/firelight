@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2022 Harald Sitter <sitter@kde.org>
 
 #include "posixWalker.h"
+#include "Config.h"
 #include <QDebug>
 
 #ifdef Q_OS_LINUX
@@ -77,6 +78,8 @@ void POSIXWalker::close()
 
 void POSIXWalker::next()
 {
+    const auto scanNodump = Config::instance()->scanNodump;
+
     while (true) {
         m_entry = {}; // reset
 
@@ -95,13 +98,33 @@ void POSIXWalker::next()
         }
 
         m_entry.name = QByteArray(ent->d_name);
+#ifdef HAVE_STATX
+        static constexpr auto statxMask = STATX_TYPE | STATX_NLINK | STATX_INO | STATX_SIZE | STATX_BLOCKS;
+        struct statx statxbuf{};
+        if (statx(m_dirfd, ent->d_name, AT_NO_AUTOMOUNT | AT_SYMLINK_NOFOLLOW, statxMask, &statxbuf) == -1 || (statxbuf.stx_mask & statxMask) != statxMask) {
+#else
         if (fstatat(m_dirfd, ent->d_name, &statbuf, AT_SYMLINK_NOFOLLOW) == -1) {
+#endif
             outputError(m_entry.name);
             return;
         }
 
+#ifdef HAVE_STATX
+        statbuf.st_mode   = statxbuf.stx_mode;
+        statbuf.st_nlink  = statxbuf.stx_nlink;
+        statbuf.st_ino    = statxbuf.stx_ino;
+        statbuf.st_size   = statxbuf.stx_size;
+        statbuf.st_blocks = statxbuf.stx_blocks;
+
+        const bool nodumpValid = statxbuf.stx_attributes_mask & STATX_ATTR_NODUMP;
+        const bool nodumpSet = statxbuf.stx_attributes & STATX_ATTR_NODUMP;
+        const bool nodumpSkip = !scanNodump && nodumpValid && nodumpSet;
+#endif
         m_entry.isSkipable =
             S_ISLNK(statbuf.st_mode) || S_ISCHR(statbuf.st_mode) || S_ISBLK(statbuf.st_mode) || S_ISFIFO(statbuf.st_mode) || S_ISSOCK(statbuf.st_mode);
+#ifdef HAVE_STATX
+        m_entry.isSkipable = m_entry.isSkipable || nodumpSkip;
+#endif
 
         auto links = statbuf.st_nlink;
         // Only count as hard link if it's not already being skipped
