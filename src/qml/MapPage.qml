@@ -17,6 +17,16 @@ Kirigami.Page {
     property url url: RadialMap.rootUrl
     property QQC2.Menu contextMenu
 
+    function deleteFile(file) {
+        deleteFileDialog.file = file;
+        if (file.isFolder()) {
+            deleteFileDialog.subtitle = i18n("<qt>The folder at <i>'%1'</i> will be <b>recursively</b> and <b>permanently</b> deleted.</qt>", file.url());
+        } else {
+            deleteFileDialog.subtitle = i18n("<qt><i>'%1'</i> will be <b>permanently</b> deleted.</qt>", file.url());
+        }
+        deleteFileDialog.open();
+    }
+
     enabled: !ContextMenuContext.deleting
     topPadding: 0
     leftPadding: 0
@@ -40,6 +50,32 @@ Kirigami.Page {
             i18nc("@info:status", "No files shown.") :
             i18ncp("@info:status", "1 file shown", "%1 files shown", RadialMap.numberOfChildren)
         }
+    }
+
+    Kirigami.PromptDialog {
+        id: deleteFileDialog
+
+        property file file
+
+        title: i18nc("@window:title", "Delete permanently")
+        dialogType: Kirigami.PromptDialog.Warning
+        focus: true
+
+        footer: QQC2.DialogButtonBox {
+            id: deleteDialogButtonBox
+            standardButtons: Kirigami.Dialog.Cancel
+
+            QQC2.Button {
+                text: i18nc("@action:button Delete file", "Delete")
+                highlighted: true
+                icon.name: "delete-symbolic"
+                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.AcceptRole
+            }
+        }
+
+        onRejected: deleteFileDialog.reject()
+        onAccepted: ContextMenuContext.deleteFile(file)
+        onOpened: deleteDialogButtonBox.focus = true
     }
 
     Kirigami.Action {
@@ -175,7 +211,7 @@ Kirigami.Page {
                 action: Kirigami.Action {
                     icon.name: "edit-delete"
                     text: i18nc("@action delete file or folder", "Delete")
-                    onTriggered: ContextMenuContext.deleteFileFromSegment(contextMenu.segment)
+                    onTriggered: page.deleteFile(contextMenu.segment.wrappedFile())
                 }
             }
         }
@@ -280,7 +316,7 @@ Kirigami.Page {
                             action: Kirigami.Action {
                                 icon.name: "edit-delete"
                                 text: i18nc("@action delete file or folder", "Delete")
-                                onTriggered: ContextMenuContext.deleteFile(FileModel.file(index))
+                                onTriggered: page.deleteFile(FileModel.file(index))
                             }
                         }
                     }
