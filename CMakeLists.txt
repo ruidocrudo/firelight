@@ -43,13 +43,27 @@ include(KDEGitCommitHooks)
 include(ECMFindQmlModule)
 include(ECMQmlModule)
 
-find_package(Qt6 ${QT_REQUIRED_VERSION} CONFIG REQUIRED Core Widgets Quick QuickControls2)
+find_package(Qt6 ${QT_REQUIRED_VERSION} CONFIG REQUIRED
+    Core
+    Widgets
+    Quick
+    QuickControls2
+    QuickLayouts
+)
+
+# Distros that ship these as a separate package will need to depend on them.
+find_package(Qt6 ${QT_REQUIRED_VERSION} CONFIG QUIET COMPONENTS
+    QuickShapes
+    QuickWindow
+)
+
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED
     KIO
     I18n
     ColorScheme
     Config
     Crash
+    Kirigami
 )
 find_package(KF6DocTools) # Optional, not needed on Windows for example.
 
